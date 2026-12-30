@@ -1,0 +1,39 @@
+[package]
+name = "tri-dnd"
+# The app's version is package.json's; tauri.conf.json reads it from there.
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix avoids a lib/bin name clash on Windows (rust-lang/cargo#8519).
+name = "tri_dnd_lib"
+# Desktop only needs the rlib. `cdylib`/`staticlib` are for mobile, and the
+# windows-gnu linker can't build the cdylib (>65535 exports).
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+# No `zip`: it only handles v1-style zipped Windows bundles and compressed AppImages, which we don't ship.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
+
+# Dev builds: keep link time and memory low.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+
+# Thin LTO and the default codegen units: full LTO on one unit is most of a release build's time.
+[profile.release]
+lto = "thin"
+opt-level = 3
+panic = "abort"
+strip = true

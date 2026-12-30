@@ -1,0 +1,11 @@
+import { expect, test } from "bun:test";
+import { defaults, migrate } from "./migrate";
+
+test("an empty state gets the defaults", () => {
+  expect(migrate({})).toEqual(defaults());
+});
+
+test("saved fields are kept; unknown or malformed ones are dropped", () => {
+  expect(migrate({ lastVersion: "0.1.0", gone: 1 })).toEqual({ lastVersion: "0.1.0" });
+  expect(migrate({ lastVersion: 3 })).toEqual({});
+});
