@@ -2,7 +2,7 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
-## 0.2.0
+## 0.2.0 — 2027-01-01
 
 - Write homebrew books of your own, under Homebrew on the first screen: house rules, spells, weapons, items, feats, species, subclasses and creatures, in chapters with your own writing and tables to roll on. Start an entry from one in the rules, and try it out on one of your characters as you write.
 - What you write is under Rules with the other books and can be added to a sheet. A homebrew feat brings its bonuses, and removing it takes them back.
