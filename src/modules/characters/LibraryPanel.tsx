@@ -12,8 +12,10 @@ import { attempt } from "../../shared/ui/toast";
 import { BooksPanel } from "./BooksPanel";
 import { FREE, books, freeRules, loadBooks, setSource, source, type Book } from "./books";
 import { FORMS } from "./entries";
+import { takeFeat } from "./feats";
 import { classNamed, library, picksFrom, weaponAttack } from "./library";
 import { LIST_ICON } from "./icons";
+import { HOMEBREW } from "./rules";
 import { SheetContext, useSheet } from "./sheet";
 import { newId } from "./starters";
 import type { Character, EntryList } from "./types";
@@ -33,6 +35,8 @@ interface Found {
   book: Book;
   /** The entry as it goes on the sheet. */
   entry: (c: Character) => { id: string; name: string };
+  /** For a homebrew feat, which also brings its bonuses. */
+  take?: (c: Character) => void;
 }
 
 const levelName = (l: number) => (l ? `Level ${l}` : "Cantrip");
@@ -53,7 +57,11 @@ const ENTRIES: Record<Browsable, (b: Book) => Omit<Found, "book">[]> = {
   })),
   items: (b) => b.gear.map((g) => ({ name: g.name, note: g.kind, text: g.text, groups: [g.kind], entry: () => ({ id: newId(), name: g.name, qty: 1, equipped: false }) })),
   features: (b) => [
-    ...b.feats.map((f) => ({ name: f.name, text: f.text, from: "Feats", note: f.kind ? `${f.kind} feat` : "Feat" })),
+    ...b.feats.map((f) => ({
+      name: f.name, text: f.text, from: "Feats", note: f.kind ? `${f.kind} feat` : "Feat",
+      take: f.numbers && ((c: Character) => takeFeat(c, { name: f.name, kind: HOMEBREW, text: credited(f.text, b) }, { numbers: f.numbers })),
+    })),
+    ...(b.features ?? []),
     ...(b.key === FREE ? [
       ...library.species.flatMap((s) => s.traits.filter((t) => t.name !== "Size").map((t) => ({ ...t, from: s.name, note: s.name }))),
       ...library.classes.flatMap((k) => [
@@ -61,7 +69,7 @@ const ENTRIES: Record<Browsable, (b: Book) => Omit<Found, "book">[]> = {
         ...k.subclasses.flatMap((s) => s.features.map((f) => ({ ...f, from: k.name, note: `${s.name}, ${k.name} level ${f.level}` }))),
       ]),
     ] : []),
-  ].map((f) => ({ name: f.name, text: f.text, note: f.note, groups: [f.from], entry: () => ({ id: newId(), name: f.name, text: credited(f.text, b) }) })),
+  ].map((f: { name: string; text: string; from: string; note: string; take?: Found["take"] }) => ({ name: f.name, text: f.text, note: f.note, take: f.take, groups: [f.from], entry: () => ({ id: newId(), name: f.name, text: credited(f.text, b) }) })),
 };
 
 const TITLE: Record<Browsable, string> = { spells: "Add spells", attacks: "Add weapon attacks", items: "Add items", features: "Add features" };
@@ -89,6 +97,7 @@ export function LibraryPanel(props: { list: Browsable; onClose: () => void }) {
   const add = (f: Found) => edit((c) => {
     const own = list === "items" ? c.items.find((i) => i.name === f.name) : undefined;
     if (own) own.qty++;
+    else if (f.take) f.take(c);
     else (c[list] as unknown[]).push(f.entry(c));
   });
 

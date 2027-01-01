@@ -1,0 +1,110 @@
+/* A homebrew book: covers, pages and the workshop's columns. --book and --on-book are its colour (BookPages.tsx). */
+
+.book-cover {
+  --frame: 30px;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; aspect-ratio: 3 / 4; padding: 2.75rem 2rem 2.25rem 2.75rem; text-align: left;
+  border-radius: 3px 8px 8px 3px; background: var(--book); color: var(--on-book); font-family: var(--font-book); box-shadow: inset 9px 0 0 rgb(0 0 0 / .18), 0 8px 20px -10px var(--shadow);
+}
+.book-cover::after { content: ""; position: absolute; inset: 14px 12px 14px 22px; background: currentColor; opacity: .75; pointer-events: none; -webkit-mask-box-image: var(--frame-line) 32 / var(--frame) stretch; }
+.book-cover strong { font-size: 1.5rem; line-height: 1.15; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+.book-cover span { overflow-wrap: anywhere; }
+
+/* ---- a page */
+:root { --font-book: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
+.book-page {
+  --paper: #fff; --pen: #23262d; --faint: #626776;
+  --hue: color-mix(in oklab, var(--book) 75%, var(--pen));
+  --wash: color-mix(in oklab, var(--book) 9%, var(--paper));
+  --rule: color-mix(in oklab, var(--book) 35%, var(--paper));
+  container-type: inline-size; padding: 1.25rem; overflow-wrap: break-word; color-scheme: light; background: var(--paper); color: var(--pen); font: 1rem/1.5 var(--font-book);
+}
+.book-page.parchment { --paper: #ecdfc0; --pen: #2c2318; --faint: #665539; }
+.dark .book-page.plain { --paper: #15171c; --pen: #d6d8de; --faint: #979cab; }
+.book-page.night { --paper: #141624; --pen: #dcdded; --faint: #a0a3bd; }
+.dark .book-page.plain, .book-page.night { --hue: color-mix(in oklab, var(--book) 38%, #dfe6f5); color-scheme: dark; }
+
+.book-page h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 600; color: var(--hue); text-wrap: balance; }
+.book-page .blank { color: var(--faint); font-style: italic; }
+.book-page .toc { margin-top: 1.5rem; }
+.book-page .toc li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--rule); }
+.book-page .toc li span:last-child { flex: none; color: var(--faint); }
+.book-page .credits { margin-top: 2rem; font-size: .75rem; color: var(--faint); }
+
+.book-page .prose > * + * { margin-top: .65em; }
+.book-page .prose :is(h1, h2, h3) { font-size: 1.35rem; line-height: 1.2; font-weight: 600; color: var(--hue); }
+.book-page .prose :is(h4, h5, h6) { font-weight: 700; }
+.book-page .prose ul { padding-left: 1.15em; list-style: disc; }
+.book-page .prose ol { padding-left: 1.4em; list-style: decimal; }
+.book-page .prose strong { font-weight: 700; }
+.book-page .prose blockquote { padding: .6rem 1rem; border-left: 3px solid var(--hue); background: var(--wash); }
+.book-page .prose blockquote > * + * { margin-top: .5em; }
+.book-page .prose hr { border-color: var(--rule); }
+.book-page .prose table { width: 100%; border-collapse: collapse; font: .875rem/1.4 var(--font-sans, 'Inter Variable', system-ui, sans-serif); }
+.book-page .prose th { padding: .25rem .5rem; border-bottom: 2px solid var(--hue); text-align: left; font-weight: 600; }
+.book-page .prose th button { font-weight: 700; color: var(--hue); text-decoration: underline; text-underline-offset: 3px; }
+.book-page .prose td { padding: .3rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.book-page .prose td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.book-page .prose tr.rolled td { background: var(--hue); color: var(--paper); }
+
+/* ---- an entry */
+.entry h3 { font-size: 1.3rem; line-height: 1.2; font-weight: 600; color: var(--hue); }
+.entry .under { font-style: italic; color: var(--faint); }
+.entry .prose { margin-top: .4rem; }
+.entry .facts { display: grid; grid-template-columns: auto 1fr; gap: 1px .75rem; margin: .4rem 0; font: .875rem/1.5 'Inter Variable', system-ui, sans-serif; }
+.entry .facts dt { font-weight: 600; }
+.entry .row { margin-top: .6rem; }
+.entry .row h4 { font-style: italic; font-weight: 700; }
+.entry .row .prose { margin-top: 0; }
+.entry .level { font-style: normal; font-weight: 400; color: var(--faint); }
+.entry-rule { --card: var(--wash); --primary: var(--hue); --frame: 26px; padding: 1.1rem 1.35rem; }
+.entry-creature { padding: .8rem 1rem; border-block: 4px solid var(--hue); background: var(--wash); }
+.entry .abilities { display: grid; grid-template-columns: repeat(6, 1fr); margin: .4rem 0; padding: .4rem 0; border-block: 1px solid var(--rule); text-align: center; font: .8125rem/1.4 'Inter Variable', system-ui, sans-serif; }
+.entry .abilities b { display: block; }
+.entry .abilities span { display: inline-block; }
+
+/* ---- the whole book */
+.book-pages { display: grid; gap: 1.5rem; max-width: 56rem; margin: auto; }
+.book-pages > .book-cover { max-width: 23rem; margin: auto; }
+.book-pages > .book-page { padding: clamp(1.5rem, 6vw, 3.25rem); box-shadow: 0 6px 22px -12px var(--shadow); }
+.book-page .columns { margin-top: 1.25rem; }
+.book-page .columns > * { margin-bottom: 1.4rem; }
+.book-page .columns :is(.entry, table, blockquote) { break-inside: avoid; }
+@container (min-width: 38rem) { .book-page .columns { columns: 2; column-gap: 2.4rem; } }
+
+/* Printed by characters/print.ts, whose page has no margins of its own. */
+@media print {
+  .pdf-print .book-cover, .pdf-print .book-page { width: 210mm; max-width: none; margin: 0; border-radius: 0; box-shadow: none; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pdf-print .book-cover { --frame: 14mm; height: 296.5mm; aspect-ratio: auto; padding: 32mm 26mm; font-size: 16pt; }
+  .pdf-print .book-cover::after { inset: 12mm; }
+  .pdf-print .book-cover strong { font-size: 40pt; }
+  .pdf-print .book-page { container-type: normal; padding: 15mm 16mm; font-size: 10.5pt; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .pdf-print .book-page:last-child { break-after: auto; }
+  .pdf-print .book-page .columns { columns: 2; column-gap: 9mm; }
+  .pdf-print .book-page .prose th button { text-decoration: none; }
+  .pdf-print .book-page .prose tr.rolled td { background: none; color: inherit; }
+  /* The theme is for the screen; paper is light unless the book says otherwise. */
+  .dark .pdf-print .book-page.plain { --paper: #fff; --pen: #23262d; --faint: #626776; --hue: color-mix(in oklab, var(--book) 75%, var(--pen)); color-scheme: light; }
+  /* What a chapter doesn't fill of its last page. */
+  html:has(.pdf-print > .parchment) { background: #ecdfc0; }
+  html:has(.pdf-print > .night) { background: #141624; }
+}
+
+/* ---- the workshop: kinds, entries, the form, and trying it out. Each scrolls by itself. */
+.workshop { display: grid; flex: 1; min-height: 0; grid-template-columns: 10.5rem 16rem minmax(0, 1fr); }
+.workshop > *, .workshop .work > * { min-width: 0; min-height: 0; overflow-y: auto; padding: 1rem; }
+.workshop > * + *, .workshop .work > * + * { border-left: 1px solid var(--border); }
+.workshop > .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); padding: 0; overflow: hidden; }
+.workshop .narrow { display: none; }
+@media (max-width: 75rem) {
+  .workshop { grid-template-columns: 15rem minmax(0, 1fr); }
+  .workshop > .kinds { display: none; }
+  .workshop > .list { border-left: 0; }
+  .workshop .narrow { display: block; }
+}
+/* Trying it out goes under the form. */
+@media (max-width: 64rem) {
+  .workshop { grid-template-columns: 13rem minmax(0, 1fr); }
+  .workshop > .work { display: block; overflow-y: auto; }
+  .workshop .work > * { overflow: visible; }
+  .workshop .work > * + * { border-left: 0; border-top: 1px solid var(--border); }
+}

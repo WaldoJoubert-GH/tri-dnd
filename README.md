@@ -27,6 +27,8 @@ Books the player adds sit beside the free rules in `LibraryPanel.tsx`; `BooksPan
 - Files of the [Aurora](https://aurorabuilder.com/documentation/) character builder that the player picks, read by `aurora.ts`. Spells, weapons, gear, magic items and feats are kept; classes, species and backgrounds are skipped. Don't add links to Aurora's content indexes or ship anything from them: they hold the text of books that aren't openly licensed.
 - Open5e, for the books in `OFFERS` in `books.ts`, downloaded when the player asks. They aren't shipped because most are under the OGL, whose terms would then apply to the app. `open5e.ts` turns Open5e's answers into entries, for these and for `scripts/open5e.ts`.
 
+The player's own homebrew is a third kind of book, described under Homebrew below.
+
 An entry added to a sheet from one of these ends with the book it's from and its licence, as the licences ask for credit.
 
 `srd.json` is from the System Reference Document 5.2 by Wizards of the Coast LLC, available at [dndbeyond.com/srd](https://www.dndbeyond.com/srd) under the [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/legalcode). Add only content with a licence that allows it: books that aren't in the SRD can't ship with the app.
@@ -42,6 +44,12 @@ Every roll throws 3D dice over the sheet. `sheet.ts` asks for dice, waits for th
 `lucide-solid` is pinned to 1.91.0. That release has no types for some icons, such as `trash-2` and `history`; pick another icon when TypeScript can't find one.
 
 A character's look (`look.ts`, `Backdrop.tsx`, `AppearancePanel.tsx`) follows tri-code's project appearance. `src/shared/backdrop.ts`, which draws the effects, and `animated.ts` are copied from there. The effects are ported from [Zeron](https://github.com/zeronsh/zeron) under the MIT licence in that file.
+
+## Homebrew
+
+`src/modules/homebrew/` is for writing books. `model.ts` has the kinds of entries and their fields: a new field there gets its place in the form, and is filled in for books saved before it. A homebrew book is saved as one of the books above, by `books.rs`, with a key that starts with `own:`. What was written is under `own`, and `toBook` works out the spells, weapons, gear, feats and features the rules lookup reads from it. House rules are only there to read: they don't change a sheet's numbers.
+
+`editor.ts` is the open book and its autosave, `Workshop.tsx` the screen, `TryPanel.tsx` tries an entry out on a copy of a character, and `BookPages.tsx` is the finished book, printed the way a character's PDF is. `copy.ts` starts an entry from the free rules or another book and keeps the credit, which the finished book has to show. Books can come from other people, so `readDraft` checks everything in a file, and `prose.ts` leaves out links, pictures and anything else that could load or run. `prototype/homebrew.html` has the designs it was picked from.
 
 ## State
 

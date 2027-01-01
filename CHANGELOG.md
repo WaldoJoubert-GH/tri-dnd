@@ -4,6 +4,9 @@ Each release's section becomes its GitHub Release notes, and tri-dnd shows this 
 
 ## 0.2.0
 
+- Write homebrew books of your own, under Homebrew on the first screen: house rules, spells, weapons, items, feats, species, subclasses and creatures, in chapters with your own writing and tables to roll on. Start an entry from one in the rules, and try it out on one of your characters as you write.
+- What you write is under Rules with the other books and can be added to a sheet. A homebrew feat brings its bonuses, and removing it takes them back.
+- Read a homebrew book with its cover and chapters, save it as a PDF, or export it to share with your table.
 - Add books to the rules: your own content files from the Aurora character builder, or openly licensed books downloaded from Open5e, such as the 2014 free rules, Deep Magic and Vault of Magic. Their spells, weapons, gear and feats are kept on your computer and work offline.
 - The magic items in the 2024 free rules are there to browse and add.
 - Real 3D dice: select any bonus, attack or spell and the dice tumble across the sheet. What lands up is the roll, and the result shows at the bottom right. Click anywhere to clear them.
@@ -12,6 +15,8 @@ Each release's section becomes its GitHub Release notes, and tri-dnd shows this 
 - Customise each character's dice under Customise dice in that menu: ready-made sets, or your own colours, pattern, finish, glitter, edges and numbers, for all of them or only the d20. They're saved with the sheet.
 - Choose the dice's size and sound there too, and whether they tumble, just land, or stay away.
 - Choose feats under Features & traits: the sheet shows which ones your level, class, species and background give you, checks what each needs, and adds what it changes. Removing a feat takes that back. Write homebrew feats too, with ability scores, skills, tools, bonuses and limited uses of their own.
+- Write in a subclass of your own, as you can a species, class or background. The ones in your homebrew books are listed for their class, and fill in their features by level.
+- Dropdowns are combo boxes now: type to find an option, or open the list and pick one.
 
 ## 0.1.0 — 2027-01-01
 

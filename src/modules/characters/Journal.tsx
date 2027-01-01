@@ -142,7 +142,7 @@ function PageEditor(props: { page: Page; fresh: boolean; bodyRef: (el: HTMLTextA
       <Inline ref={(el) => (title = el)} line label="Title" placeholder="Untitled" class="font-prose text-3xl leading-tight font-semibold" value={props.page.title} onInput={(v) => change((p) => (p.title = v))} />
       <div class="mt-1 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         <div class="min-w-32 flex-1"><Inline line label="When" placeholder="When was this?" value={props.page.when} onInput={(v) => change((p) => (p.when = v))} /></div>
-        <label class="flex items-center gap-2">Who can read it <Select class="h-8! w-36! text-foreground" value={props.page.see} options={READERS} onChange={(v) => change((p) => (p.see = v as Page["see"]))} /></label>
+        <label class="flex items-center gap-2">Who can read it <Select label="Who can read it" class="h-8! w-36! text-foreground" value={props.page.see} options={READERS} onChange={(v) => change((p) => (p.see = v as Page["see"]))} /></label>
         <span class="flex">
           <Button size="icon" variant="ghost" aria-label="Move page up" title="Move up" disabled={!neighbour(c.story.pages, id, -1)} onClick={() => edit((c) => movePage(c.story, id, -1))}><ArrowUp /></Button>
           <Button size="icon" variant="ghost" aria-label="Move page down" title="Move down" disabled={!neighbour(c.story.pages, id, 1)} onClick={() => edit((c) => movePage(c.story, id, 1))}><ArrowDown /></Button>

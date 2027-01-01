@@ -9,6 +9,7 @@ import CircleX from "lucide-solid/icons/circle-x";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Characters } from "../modules/characters/CharactersPage";
 import { openSheet } from "../modules/characters/sheet";
+import { openEditor } from "../modules/homebrew/editor";
 import { flushState, loadState, persistChanges, setApp } from "../shared/state/state";
 import { followTheme } from "../shared/theme";
 import { Confirm } from "../shared/ui/controls";
@@ -26,7 +27,7 @@ export default function App() {
   // Closing waits for the last change to be saved; when it can't be, it asks first.
   const closing = getCurrentWindow().onCloseRequested(async (e) => {
     await flushState();
-    if (await (openSheet()?.finish() ?? true)) return;
+    if (await ((openSheet() ?? openEditor())?.finish() ?? true)) return;
     e.preventDefault();
     setStuck(true);
   });
@@ -63,7 +64,7 @@ export default function App() {
       </footer>
       <AboutDialog />
       <Show when={stuck()}>
-        <Confirm title="Quit without saving?" text={openSheet()?.error() ?? ""} action="Quit" icon={LogOut} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setStuck(false)} />
+        <Confirm title="Quit without saving?" text={(openSheet() ?? openEditor())?.error() ?? ""} action="Quit" icon={LogOut} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setStuck(false)} />
       </Show>
       <Toasts />
     </>

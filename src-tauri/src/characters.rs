@@ -337,7 +337,7 @@ pub fn character_undelete(app: AppHandle, db: State<Db>, id: i64) -> Res<()> {
 #[tauri::command]
 pub async fn character_export(app: AppHandle, data: String) -> Res<bool> {
     let (name, json) = exported(&data)?;
-    let Some(path) = app.dialog().file().set_file_name(name).add_filter("Character sheet", &["json"]).blocking_save_file() else {
+    let Some(path) = app.dialog().file().set_file_name(name).add_filter("tri-dnd file", &["json"]).blocking_save_file() else {
         return Ok(false);
     };
     std::fs::write(path.into_path().map_err(err)?, json).map_err(err)?;

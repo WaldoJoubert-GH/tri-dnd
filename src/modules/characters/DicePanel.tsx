@@ -74,7 +74,7 @@ function Preview(props: { kind: Kind; style: DieStyle }) {
 
 const options = (of: Record<string, string>): [string, string][] => Object.entries(of);
 const Line = (props: { label: string; value: string; of: Record<string, string>; onChange: (v: string) => void }) => (
-  <label class="grid grid-cols-[6rem_1fr] items-center gap-2">{props.label}<Select value={props.value} options={options(props.of)} onChange={props.onChange} /></label>
+  <label class="grid grid-cols-[6rem_1fr] items-center gap-2">{props.label}<Select label={props.label} value={props.value} options={options(props.of)} onChange={props.onChange} /></label>
 );
 
 export function DicePanel(props: { onClose: () => void }) {

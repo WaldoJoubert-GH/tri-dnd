@@ -1,41 +1,36 @@
 // The parts of the character editor that pick a species, class and background, and fill the sheet in from them.
 
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createMemo, createSignal, onMount } from "solid-js";
 import Backpack from "lucide-solid/icons/backpack";
 import BookOpen from "lucide-solid/icons/book-open";
 import CircleCheck from "lucide-solid/icons/circle-check";
 import Star from "lucide-solid/icons/star";
-import { Button, Field, Select, Text } from "../../shared/ui/controls";
+import { Button, Field, Select } from "../../shared/ui/controls";
 import type { Icon } from "../../shared/ui/icon";
+import { attempt } from "../../shared/ui/toast";
+import { subclassesFor } from "../homebrew/subclasses";
+import { books, loadBooks } from "./books";
 import { SUBCLASS_LEVEL, backgroundNamed, classNamed, fill, type Kit, type Picks } from "./library";
 import { ABILITY_LABEL } from "./rules";
 import type { Character } from "./types";
 
 const names = (list: { name: string }[]) => list.map((x): [string, string] => [x.name, x.name]);
-const OTHER = "other";
 
 /** One of the free rules' own, or something else written in. */
-export function Origin(props: { label: string; icon: Icon; list: { name: string }[]; picked: string; text: string; onPick: (name: string) => void; onText: (text: string) => void }) {
-  const [own, setOwn] = createSignal(Boolean(props.text && !props.picked));
-  return (
-    <Field label={props.label} icon={props.icon} class="col-span-2">
-      {(id) => (
-        <>
-          <Select
-            id={id}
-            value={props.picked || (own() ? OTHER : "")}
-            options={[["", `Choose a ${props.label.toLowerCase()}`], ...names(props.list), [OTHER, "Something else"]]}
-            onChange={(v) => {
-              setOwn(v === OTHER);
-              props.onPick(v === OTHER ? "" : v);
-            }}
-          />
-          <Show when={own() && !props.picked}><Text maxLength={80} aria-label={`Your own ${props.label.toLowerCase()}`} placeholder="Write your own" value={props.text} onInput={(e) => props.onText(e.currentTarget.value)} /></Show>
-        </>
-      )}
-    </Field>
-  );
-}
+export const Origin = (props: { label: string; icon: Icon; list: { name: string }[]; picked: string; text: string; onPick: (name: string) => void; onText: (text: string) => void }) => (
+  <Field label={props.label} icon={props.icon} class="col-span-2">
+    {(id) => (
+      <Select
+        free id={id} placeholder="Choose, or write your own" value={props.picked || props.text} options={names(props.list)}
+        onChange={(v) => {
+          const listed = props.list.some((x) => x.name === v);
+          props.onPick(listed ? v : "");
+          if (!listed) props.onText(v);
+        }}
+      />
+    )}
+  </Field>
+);
 
 const kitLabel = (k: Kit) => `${k.label}: ${[...k.items.map((i) => (i.qty > 1 ? `${i.qty} × ${i.name}` : i.name)), k.gold && `${k.gold} gold`].filter(Boolean).join(", ")}`;
 const either = (words: string[]) => new Intl.ListFormat("en", { type: "disjunction" }).format(words);
@@ -44,6 +39,15 @@ export function FillIn(props: { d: Character; edit: (change: (d: Character) => v
   const [done, setDone] = createSignal(false);
   const cls = () => classNamed(props.picks.className);
   const past = () => backgroundNamed(props.picks.background);
+  onMount(() => void attempt(loadBooks));
+  const homebrew = createMemo(() => subclassesFor(props.picks.className, books()));
+  /** The free rules' and the homebrew ones, which go before one of the same name. */
+  const subclasses = () => [...(cls()?.subclasses ?? []).filter((s) => !homebrew().some((h) => h.name === s.name)), ...homebrew()];
+  const about = () => {
+    const name = props.picks.subclass, from = homebrew().find((s) => s.name === name);
+    if (from) return `From your book ${from.book}.`;
+    return name && !subclasses().some((s) => s.name === name) ? "Your own. Add its features on the sheet, under Features & traits." : undefined;
+  };
   const set = (p: Partial<Picks>) => {
     setDone(false);
     props.setPicks(p);
@@ -56,7 +60,7 @@ export function FillIn(props: { d: Character; edit: (change: (d: Character) => v
   const choices = () => cls()?.skills.from.filter((s) => !past()?.skills.includes(s)) ?? [];
 
   function run() {
-    props.edit((d) => fill(d, props.picks));
+    props.edit((d) => fill(d, props.picks, homebrew()));
     // Gear is added once; filling in again is for a new level.
     props.setPicks({ classKit: "", backgroundKit: "" });
     props.onFilled();
@@ -66,7 +70,7 @@ export function FillIn(props: { d: Character; edit: (change: (d: Character) => v
   return (
     <div class="grid gap-4 sm:grid-cols-2">
       <Show when={props.d.level >= SUBCLASS_LEVEL && cls()}>
-        {(k) => <Field label="Subclass" icon={Star} class="col-span-full">{(id) => <Select id={id} value={props.picks.subclass} options={[["", "Choose a subclass"], ...names(k().subclasses)]} onChange={(v) => set({ subclass: v })} />}</Field>}
+        <Field label="Subclass" icon={Star} hint={about()} class="col-span-full">{(id) => <Select free id={id} placeholder="Choose, or write your own" value={props.picks.subclass} options={names(subclasses())} onChange={(v) => set({ subclass: v })} />}</Field>
       </Show>
       <Show when={cls()}>{(k) => kit("Equipment from the class", "classKit", k().kits)}</Show>
       <Show when={past()}>{(b) => kit("Equipment from the background", "backgroundKit", b().kits)}</Show>

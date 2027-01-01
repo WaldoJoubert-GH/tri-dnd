@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: how should players write their own books (house rules, spells, gear, feats,
+     species, subclasses, creatures) in tri-dnd? Three editors, switchable with ?variant= or the bottom bar:
+       A  Page: write on the book's page itself, with a panel for the numbers
+       B  Source: the whole book as text, with the finished page beside it
+       C  Workshop: a list of entries, each a form you can try out on a character
+     All three edit the same books, and "Read" shows the finished book for each. What the app's Books would take
+     from them is under Data, in the bottom bar. In memory only: reloading resets it (Save file keeps a copy). -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Homebrew books prototype, tri-dnd</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfc,#0e0f12);--ink:light-dark(#23262d,#d6d8de);--card:light-dark(#fff,#15171c);--soft:light-dark(#626776,#979cab);--line:light-dark(#d9dce3,#2a2e38);--muted:light-dark(#f1f2f5,#232733);
+ --pri:light-dark(#3f63b3,#7aa2f7);--on:light-dark(#fff,#0e0f12);--tint:light-dark(#e8eefb,#1f2a44);--bad:light-dark(#b82843,#f7768e);--prose:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter Variable",Inter,system-ui,sans-serif}
+h1,h2,h3,h4,p,ul,ol,dl,dd{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.soft{color:var(--soft)}.small{font-size:12px}.push{margin-left:auto}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bad{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);white-space:nowrap}.btn:hover{background:var(--muted)}
+.btn.main{background:var(--pri);color:var(--on);border-color:transparent}.btn.main:hover{filter:brightness(1.1)}.btn[aria-pressed=true]{background:var(--tint);border-color:var(--pri)}.btn:disabled{opacity:.45;cursor:default}
+.txt{color:var(--pri);min-height:28px}.txt.bad{color:var(--bad)}.txt:hover{text-decoration:underline}
+input:not([type=checkbox],[type=color]),select,textarea{min-height:32px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:5px 8px}
+textarea{resize:vertical;field-sizing:content;min-height:4.5em}input[type=checkbox]{accent-color:var(--pri);width:16px;height:16px;margin:0}
+#app{display:flex;flex-direction:column;height:100%;padding-bottom:56px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--card)}header h1{font-size:15px;min-width:0;overflow-wrap:anywhere}
+.scroll{min-height:0;min-width:0;overflow:auto}
+
+/* ---- the finished page: the same everywhere */
+.paper{--paper:var(--card);--pen:var(--ink);--faint:var(--soft);--mix:light-dark(color-mix(in oklab,var(--book) 75%,var(--pen)),color-mix(in oklab,var(--book) 38%,#dfe6f5));--hue:var(--mix);--wash:color-mix(in oklab,var(--book) 9%,var(--paper));--rule:color-mix(in oklab,var(--book) 35%,var(--paper));
+ background:var(--paper);color:var(--pen);font:16px/1.5 var(--prose);container-type:inline-size;overflow-wrap:break-word}
+.paper.parchment{--paper:#ecdfc0;--pen:#2c2318;--faint:#665539;color-scheme:light}.paper.night{--paper:#141624;--pen:#dcdded;--faint:#a0a3bd;color-scheme:dark}
+.paper h2.title{font-size:34px;line-height:1.1;font-weight:600;color:var(--hue);text-wrap:balance}
+.md>*+*{margin-top:.65em}.md h3{font-size:22px;line-height:1.2;color:var(--hue);font-weight:600}.md h4{font-size:17px;font-weight:700}.md ul{padding-left:1.1em}
+.md blockquote{margin:1em 0;padding:10px 16px;background:var(--wash);border-left:3px solid var(--hue)}
+.md table{border-collapse:collapse;width:100%;font:14px/1.4 "Inter Variable",Inter,system-ui,sans-serif}.md th{text-align:left;border-bottom:2px solid var(--hue);padding:4px 8px}.md td{padding:5px 8px;vertical-align:top;border-bottom:1px solid var(--rule)}.md td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.md th button{font-weight:700;color:var(--hue);text-decoration:underline;text-underline-offset:3px}.md tr.hit td{background:var(--hue);color:var(--paper)}
+.entry{break-inside:avoid}.entry h3{font-size:21px;line-height:1.2;font-weight:600;color:var(--hue)}.entry .sub{font-style:italic;color:var(--faint);margin-bottom:6px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:6px 0 8px;font:14px/1.5 "Inter Variable",Inter,system-ui,sans-serif}.facts dt{font-weight:600}
+.runin{margin-top:.5em}.runin b{font-style:italic}
+.entry.rule{--frame:26px;position:relative;isolation:isolate;padding:18px 22px}
+.entry.rule::before,.entry.rule::after{content:"";position:absolute;inset:0;pointer-events:none}.entry.rule::before{z-index:-1;background:var(--wash);-webkit-mask-box-image:var(--fill) 32 fill/var(--frame) stretch}.entry.rule::after{background:var(--hue);-webkit-mask-box-image:var(--lines) 32/var(--frame) stretch}
+.entry.creature{border-block:4px solid var(--hue);background:var(--wash);padding:12px 16px}
+.six{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;padding:6px 0;margin:6px 0;border-block:1px solid var(--rule);font:13px/1.4 "Inter Variable",Inter,system-ui,sans-serif}.six b{display:block}
+.blank{color:var(--faint);font-style:italic}
+
+/* ---- covers */
+.cover{--frame:30px;position:relative;display:flex;flex-direction:column;justify-content:space-between;background:var(--book);color:var(--on-book);font-family:var(--prose);padding:34px 28px;aspect-ratio:3/4;border-radius:3px 8px 8px 3px;box-shadow:inset 9px 0 0 rgb(0 0 0/.18),0 8px 20px -10px rgb(0 0 0/.6)}
+.cover::after{content:"";position:absolute;inset:14px 12px 14px 22px;background:currentColor;opacity:.75;-webkit-mask-box-image:var(--lines) 32/var(--frame) stretch;pointer-events:none}
+.cover strong{font-size:26px;line-height:1.12;font-weight:600;text-wrap:balance;overflow-wrap:anywhere;padding:12px 0 0 14px}.cover span{padding:0 0 10px 14px}
+.shelf{padding:28px 24px 40px}.shelf>h2{font-size:20px;margin-bottom:4px}.shelf .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px;max-width:1040px;margin-top:22px}.shelf .cover{width:100%}.shelf .cover:hover{translate:0 -3px}
+.under{margin-top:10px}.new{display:grid;place-content:center;text-align:center;aspect-ratio:3/4;border:2px dashed var(--line);border-radius:8px;width:100%;color:var(--soft)}.new:hover{border-color:var(--pri);color:var(--ink)}
+
+/* ---- forms */
+.form{display:grid;gap:12px;align-content:start}.form h2{font-size:15px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.f{display:grid;gap:4px;align-content:start;min-width:0}.f>span{font-size:12px;font-weight:600}.f small{color:var(--soft)}
+.check{display:flex;gap:8px;align-items:center;min-height:32px}.li{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.li .row{flex-wrap:nowrap}.li .lv{width:64px;flex:none}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--card);outline:1px solid var(--line)}.sw [aria-pressed=true]{outline:2px solid var(--ink)}.sw input{width:34px;height:30px;padding:0;border:0;background:none}
+
+/* ---- A */
+.a{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) 330px}.a>nav,.a>aside{padding:16px}.a>nav{border-right:1px solid var(--line)}.a>aside{border-left:1px solid var(--line);background:var(--card)}
+.ch{display:block;width:100%;padding:6px 8px;border-radius:6px;font-weight:600}.ch:hover,.in:hover{background:var(--muted)}.ch[aria-current=true]{background:var(--tint)}
+.in{display:block;width:100%;padding:4px 8px 4px 18px;border-radius:6px;color:var(--soft);font-size:13px}.in[aria-current=true]{color:var(--ink);font-weight:600}
+.desk{background:var(--muted);padding:24px 20px 60px}.desk .paper{max-width:720px;margin:auto;padding:44px 46px 30px;box-shadow:0 6px 22px -12px rgb(0 0 0/.5);overflow:visible}
+.desk input.title{font:600 34px/1.1 var(--prose);color:var(--hue);border:0;background:none;padding:2px 4px;margin:0 -4px;border-radius:4px}
+.block{position:relative;margin:0 -12px;padding:8px 12px;border-radius:6px}.block:hover{box-shadow:0 0 0 1px var(--rule)}.block.on{box-shadow:0 0 0 2px var(--hue)}
+.block .body{cursor:pointer}.block .body.write{cursor:text}.block textarea{display:block;border:0;background:var(--wash);border-radius:4px;padding:8px;font:inherit;line-height:inherit;overflow:hidden;min-height:3em}
+.bar{position:absolute;right:8px;top:-14px;z-index:3;display:none;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:12px/1 "Inter Variable",Inter,system-ui,sans-serif}.block:hover>.bar,.block:focus-within>.bar,.block.on>.bar{display:flex}.bar button{padding:7px 8px;border-radius:6px}.bar button:hover{background:var(--muted)}
+.plus{display:flex;align-items:center;gap:8px;width:100%;height:20px;color:var(--hue);font:13px/1 "Inter Variable",Inter,system-ui,sans-serif;opacity:0}.plus::before,.plus::after{content:"";flex:1;height:1px;background:currentColor}.plus:hover,.plus:focus-visible{opacity:1}.plus.last{opacity:1;height:44px}
+.fmt{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;font:13px/1 "Inter Variable",Inter,system-ui,sans-serif}.fmt .btn{min-height:28px;padding:3px 9px;color:var(--ink)}
+
+/* ---- B */
+.b{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}.src{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}.src .tools{padding:10px 14px;border-bottom:1px solid var(--line)}.src .tools select{width:auto}
+.src textarea{flex:1;min-height:0;field-sizing:fixed;resize:none;border:0;border-radius:0;padding:16px 18px;font:13px/1.6 var(--mono);background:var(--bg);tab-size:2}.src textarea:focus-visible{outline-offset:-2px}
+.wrong{max-height:120px;overflow:auto;padding:8px 14px;border-top:1px solid var(--line);background:var(--card)}.wrong button{display:block;padding:3px 0}.b .paper{padding:30px 34px 60px}.b .block{cursor:pointer}.b .paper section+section{margin-top:44px;padding-top:30px;border-top:1px solid var(--rule)}
+
+/* ---- C */
+.c{flex:1;min-height:0;display:grid;grid-template-columns:170px minmax(200px,270px) minmax(0,1fr) minmax(260px,340px)}.c>*{padding:16px}.c>*+*{border-left:1px solid var(--line)}
+.kind{display:flex;gap:6px;width:100%;padding:6px 8px;border-radius:6px}.kind:hover{background:var(--muted)}.kind[aria-pressed=true]{background:var(--tint);font-weight:600}.kind span{margin-left:auto;color:var(--soft);font-weight:400}
+.pick{display:block;width:100%;padding:8px;border-radius:6px}.pick:hover{background:var(--muted)}.pick[aria-current=true]{background:var(--tint)}.pick b{display:block;font-weight:600}
+.try{background:var(--card)}.try h2{font-size:15px}.try .paper{padding:18px;border:1px solid var(--line);margin-top:12px}.total{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.chg{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+
+/* ---- reading */
+.read{background:var(--muted);padding:28px 20px 60px}.read>*{max-width:900px;margin:0 auto 26px}.read .cover{max-width:380px}.read .paper{padding:52px 54px;box-shadow:0 6px 22px -12px rgb(0 0 0/.5)}
+.read .flow{margin-top:20px}.read .flow>*{margin-bottom:22px}@container(min-width:620px){.read .flow{columns:2;column-gap:38px}}
+.toc button{display:flex;width:100%;gap:12px;padding:5px 0;border-bottom:1px solid var(--rule)}.toc button:hover{color:var(--hue)}.toc span{margin-left:auto;color:var(--faint)}
+
+dialog{width:min(680px,calc(100vw - 32px));max-height:82vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px;overflow:auto}dialog::backdrop{background:rgb(0 0 0/.45)}dialog pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--muted);padding:12px;border-radius:8px}
+#menu{position:fixed;inset:auto;margin:0;width:300px;max-height:min(440px,70vh);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 12px 30px -10px rgb(0 0 0/.5)}#menu button{display:block;width:100%;padding:7px 10px;border-radius:6px}#menu button:hover,#menu button:focus{background:var(--tint)}#menu b{font-weight:600}
+#toast{position:fixed;left:50%;bottom:66px;translate:-50% 0;display:flex;gap:14px;align-items:center;padding:8px 16px;border-radius:8px;background:var(--ink);color:var(--bg);z-index:20}#toast:empty{display:none}#toast button{font-weight:700;text-decoration:underline}
+#proto{position:fixed;left:50%;bottom:10px;translate:-50% 0;z-index:10;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:#ffd84d;color:#1c1a10;font-size:13px;white-space:nowrap;box-shadow:0 4px 16px rgb(0 0 0/.35)}#proto button{padding:6px 12px;border-radius:99px}#proto button:hover{background:rgb(0 0 0/.12)}#proto b{min-width:120px;text-align:center}
+@media(max-width:1100px){.a{grid-template-columns:170px minmax(0,1fr) 290px}.desk .paper{padding:32px 28px}.c{grid-template-columns:155px 190px minmax(0,1fr)}.c .try{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:38vh}}
+@media(max-width:820px){.a,.b,.c{display:block;overflow:auto}.a>*,.b>*,.c>*{border:0!important;border-bottom:1px solid var(--line)!important;max-height:none!important;overflow:visible}.src textarea{min-height:50vh}.read .paper{padding:28px 22px}}
+@media print{@page{margin:14mm}:root{color-scheme:light}html,body,#app{background:#fff;height:auto;display:block;padding:0}header,#proto,#toast,.noprint{display:none!important}.read{padding:0;background:none;overflow:visible}.read>*{max-width:none;margin:0;box-shadow:none!important;break-after:page}.read .paper{padding:0;container-type:normal}.read .paper.parchment,.read .paper.night{padding:10mm}.read .flow{columns:2;column-gap:10mm}*{print-color-adjust:exact}}
+</style></head><body>
+<div id="app"></div><div id="menu" popover></div><dialog id="dlg" closedby="any"></dialog><div id="toast" role="status"></div><div id="proto"></div><input type="file" id="file" accept=".json" hidden>
+<script>
+const FREE = {"spell":[{"name":"Fire Bolt","level":0,"cost":"action","range":"120 ft","concentration":false,"attack":true,"dice":"1d10","type":"fire","perLevel":"","text":"Duration: instantaneous. Components: V, S.\n\nYou hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn't being worn or carried.\n\nAt higher levels: The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).","classes":["Sorcerer","Wizard"]},{"name":"Cure Wounds","level":1,"cost":"action","range":"Touch","concentration":false,"attack":false,"dice":"2d8","type":"healing","perLevel":"2d8","text":"Duration: instantaneous. Components: V, S.\n\nA creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.\n\nAt higher levels: The healing increases by 2d8 for each spell slot level above 1.","classes":["Bard","Cleric","Druid","Paladin","Ranger"]},{"name":"Magic Missile","level":1,"cost":"action","range":"120 ft","concentration":false,"attack":false,"dice":"3d4+3","type":"force","perLevel":"1d4+1","text":"Duration: instantaneous. Components: V, S.\n\nYou create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.\n\nAt higher levels: The spell creates one more dart for each spell slot level above 1.","classes":["Sorcerer","Wizard"]},{"name":"Shield","level":1,"cost":"reaction","range":"Self","concentration":false,"attack":false,"dice":"","type":"","perLevel":"","text":"Duration: 1 round. Components: V, S.\n\nAn imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.","classes":["Sorcerer","Wizard"]},{"name":"Misty Step","level":2,"cost":"bonus","range":"Self","concentration":false,"attack":false,"dice":"","type":"","perLevel":"","text":"Duration: instantaneous. Components: V.\n\nBriefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.","classes":["Sorcerer","Warlock","Wizard"]},{"name":"Fireball","level":3,"cost":"action","range":"150 ft","concentration":false,"attack":false,"dice":"8d6","type":"fire","perLevel":"1d6","text":"Duration: instantaneous. Components: V, S, M (a ball of bat guano and sulfur).\n\nA bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren't being worn or carried start burning.\n\nAt higher levels: The damage increases by 1d6 for each spell slot level above 3.","classes":["Sorcerer","Wizard"]}],"weapon":[{"name":"Dagger","dice":"1d4","type":"piercing","simple":true,"range":"5 ft or 20/60 ft","ranged":false,"properties":["Finesse","Light","Nick","Thrown"],"text":"Finesse, Light, Mastery: Nick, Thrown"},{"name":"Longsword","dice":"1d8","type":"slashing","simple":false,"range":"5 ft","ranged":false,"properties":["Sap","Versatile"],"text":"Mastery: Sap, Versatile (1d10)"},{"name":"Quarterstaff","dice":"1d6","type":"bludgeoning","simple":true,"range":"5 ft","ranged":false,"properties":["Topple","Versatile"],"text":"Mastery: Topple, Versatile (1d8)"},{"name":"Shortbow","dice":"1d6","type":"piercing","simple":true,"range":"80/320 ft","ranged":true,"properties":["Ammunition","Two-Handed","Vex"],"text":"Ammunition, Two-Handed, Mastery: Vex"}],"item":[{"name":"Bag of Holding","sort":"Magic item","text":"Wondrous Item. Uncommon.\n\nThis bag has an interior space considerably larger than its outside dimensions—roughly 2 feet square and 4 feet deep on the inside. The bag can hold up to 500 pounds, not exceeding a volume of 64 cubic feet. The bag weighs 5 pounds, regardless of its contents. Retrieving an item from the bag requires a Utilize action. If the bag is overloaded, pierced, or torn, it is destroyed, and its contents are scattered in the Astral Plane. If the bag is turned inside out, its contents spill forth unharmed, but the bag must be put right before it can be used again. The bag holds enough air for 10 minutes of breathing, divided by the number of breathing creatures inside. Placing a Bag of Holding inside an extradimensional space created by a Handy Haversack, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within a 10-foot-radius Sphere centered on the gate is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way and can't be reopened."},{"name":"Cloak of Protection","sort":"Magic item","text":"Wondrous Item. Uncommon. Needs attunement.\n\nYou gain a +1 bonus to Armor Class and saving throws while you wear this cloak."},{"name":"Rope","sort":"Adventuring Gear","text":"As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check. You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action."}],"feat":[{"name":"Alert","sort":"Origin","text":"You gain the following benefits.\nWhen you roll Initiative, you can add your Proficiency Bonus to the roll.\nImmediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition."},{"name":"Grappler","sort":"General","text":"Needs: Level 4+, Strength or Dexterity 13+.\nYou gain the following benefits.\nIncrease your Strength or Dexterity score by 1, to a maximum of 20.\nWhen you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option. You can use this benefit only once per turn.\nYou have Advantage on attack rolls against a creature Grappled by you.\nYou don't have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller."},{"name":"Savage Attacker","sort":"Origin","text":"You've trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target."}],"species":[{"name":"Dwarf","speed":30,"size":"Medium (about 4–5 feet tall)","list":[{"name":"Darkvision","text":"You have Darkvision with a range of 120 feet."},{"name":"Dwarven Resilience","text":"You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition."},{"name":"Dwarven Toughness","text":"Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."},{"name":"Stonecunning","text":"As a Bonus Action, you gain Tremorsense with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."}]},{"name":"Elf","speed":30,"size":"Medium (about 5–6 feet tall)","list":[{"name":"Darkvision","text":"You have Darkvision with a range of 60 feet."},{"name":"Elven Lineage","text":"You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nTable: Elven Lineages\n\nLineage · Level 1 · Level 3 · Level 5\nDrow · The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip. · Faerie Fire · Darkness\nHigh Elf · You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list. · Detect Magic · Misty Step\nWood Elf · Your Speed increases to 35 feet. You also know the Druidcraft cantrip. · Longstrider · Pass without Trace\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage)."},{"name":"Fey Ancestry","text":"You have Advantage on saving throws you make to avoid or end the Charmed condition."},{"name":"Keen Senses","text":"You have proficiency in the Insight, Perception, or Survival skill."},{"name":"Trance","text":"You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."}]},{"name":"Halfling","speed":30,"size":"Small (about 2–3 feet tall)","list":[{"name":"Brave","text":"You have Advantage on saving throws you make to avoid or end the Frightened condition."},{"name":"Halfling Nimbleness","text":"You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."},{"name":"Luck","text":"When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll."},{"name":"Naturally Stealthy","text":"You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you."}]}]};
+// ---- what a book is made of
+
+const YES = (k, label) => ({ k, label, type: "yes" }), TEXT = (k, label, ph = "", small = "") => ({ k, label, ph, small }), NUM = (k, label, def = 0) => ({ k, label, type: "num", def }), PICK = (k, label, from) => ({ k, label, type: "pick", from });
+const DICE = (k, label, ph) => ({ k, label, ph, type: "dice" });
+const KINDS = {
+  text: { one: "Writing", many: "Writing", about: "Paragraphs, lists, tables, read-aloud boxes", fields: [] },
+  rule: { one: "House rule", many: "House rules", about: "Something your table plays differently", fields: [TEXT("replaces", "Takes the place of", "The usual rule, if there is one"), PICK("status", "Status", [["in", "In play"], ["trial", "Trying it out"]])] },
+  spell: { one: "Spell", many: "Spells", about: "Cast and rolled from the sheet", fields: [PICK("level", "Level", [["0", "Cantrip"], ...Array.from({ length: 9 }, (_, i) => [`${i + 1}`, `Level ${i + 1}`])]), PICK("cost", "Casting time", [["action", "Action"], ["bonus", "Bonus action"], ["reaction", "Reaction"], ["other", "Longer"]]), TEXT("range", "Range", "60 ft"), TEXT("classes", "Classes", "Wizard, Druid"), DICE("dice", "Dice", "2d6"), TEXT("type", "Damage or healing", "cold"), DICE("perLevel", "More per slot level", "1d6"), YES("concentration", "Concentration"), YES("attack", "Spell attack")] },
+  weapon: { one: "Weapon", many: "Weapons", about: "Becomes an attack on the sheet", fields: [DICE("dice", "Damage dice", "1d8"), TEXT("type", "Damage type", "piercing"), TEXT("range", "Range", "5 ft"), TEXT("properties", "Properties", "Finesse, Light"), YES("simple", "Simple weapon"), YES("ranged", "Ranged")] },
+  item: { one: "Item", many: "Items", about: "Magic items and other gear", fields: [PICK("sort", "Kind", [["Magic item", "Magic item"], ["Adventuring Gear", "Adventuring gear"]]), PICK("rarity", "Rarity", ["", "Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact"].map((r) => [r, r || "None"])), YES("attune", "Needs attunement")] },
+  feat: { one: "Feat", many: "Feats", about: "Chosen under Features & traits", fields: [PICK("sort", "Kind", ["General", "Origin", "Fighting Style", "Epic Boon"].map((s) => [s, s])), TEXT("needs", "Needs", "Level 4+"), NUM("ac", "Armor Class"), NUM("initiative", "Initiative"), NUM("speed", "Speed"), NUM("maxHp", "Max HP")] },
+  species: { one: "Species", many: "Species", about: "A people to play, with their traits", list: "trait", fields: [TEXT("size", "Size", "Medium"), NUM("speed", "Speed", 30)] },
+  subclass: { one: "Subclass", many: "Subclasses", about: "Features by level for one class", list: "feature", levels: true, fields: [TEXT("className", "Class", "Ranger")] },
+  creature: { one: "Creature", many: "Creatures", about: "A stat block for the DM", list: "action", fields: [TEXT("sort", "Size and type", "Large monstrosity"), TEXT("cr", "Challenge", "2"), NUM("ac", "Armor Class", 12), DICE("hp", "Hit points", "6d8+12"), TEXT("speed", "Speed", "30 ft"), ...["str", "dex", "con", "int", "wis", "cha"].map((a) => NUM(a, a[0].toUpperCase() + a.slice(1), 10))] },
+};
+let n = 0;
+const id = () => `x${++n}`;
+const first = (f) => (f.type === "yes" ? false : f.type === "num" ? f.def : f.type === "pick" ? f.from[0][0] : "");
+/** A block with every field there and of the right type, whatever came in: files are opened through it too. */
+function make(kind, given = {}) {
+  const K = KINDS[kind], b = { id: id(), kind, name: String(given.name ?? ""), text: String(given.text ?? "") };
+  for (const f of K.fields) {
+    const v = given[f.k];
+    b[f.k] = v === undefined || v === null ? first(f) : f.type === "yes" ? !!v : f.type === "num" ? Number(v) || 0 : f.type === "pick" ? (f.from.some(([x]) => x === String(v)) ? String(v) : first(f)) : Array.isArray(v) ? v.join(", ") : String(v);
+  }
+  if (K.list) b.list = (Array.isArray(given.list) ? given.list : []).map((x) => ({ name: String(x?.name ?? ""), level: Number(x?.level) || 3, text: String(x?.text ?? "") }));
+  return b;
+}
+const COLORS = ["#1f5f6b", "#7a2e3b", "#3d4f8f", "#4d6b3c", "#8a5a1f", "#5b3f7d", "#39424e", "#c9a24a"];
+const chapter = (title, blocks = []) => ({ id: id(), title: String(title ?? ""), blocks });
+const makeBook = (g = {}) => ({
+  id: id(), name: String(g.name ?? ""), by: String(g.by ?? ""), about: String(g.about ?? ""), edition: g.edition === "2014" ? "2014" : "2024",
+  color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : COLORS[0], paper: ["plain", "parchment", "night"].includes(g.paper) ? g.paper : "plain",
+  chapters: (Array.isArray(g.chapters) && g.chapters.length ? g.chapters : [{ title: "House rules", blocks: [] }]).map((c) => chapter(c.title, (Array.isArray(c.blocks) ? c.blocks : []).filter((b) => b && Object.hasOwn(KINDS, b.kind)).map((b) => make(b.kind, b)))),
+});
+
+const books = [
+  makeBook({ name: "The Drowned Coast", by: "Our Thursday table", color: "#1f5f6b", about: "Rules, magic and monsters for a campaign that is mostly at sea.", chapters: [
+    { title: "House rules", blocks: [
+      { kind: "text", text: "The sea is the main danger here, more than anything that lives in it. These rules make weather, cold water and distance from shore matter.\n\n> The harbour bell rings twice for a ship coming in. Tonight it hasn't stopped ringing." },
+      { kind: "rule", name: "No rest at sea", replaces: "Finishing a Long Rest anywhere you can sleep", status: "in", text: "A Long Rest needs a bed on land or a ship at anchor. Under sail, eight hours of sleep counts as a **Short Rest**, and you also regain one spent Hit Die." },
+      { kind: "rule", name: "Soaked", replaces: "", status: "in", text: "You are soaked after a full turn in the water, and stay so until you spend ten minutes by a fire.\n\n- You have Resistance to Fire damage.\n- You have Disadvantage on saves against Cold." },
+      { kind: "rule", name: "Lasting wounds", replaces: "", status: "trial", text: "When you drop to 0 Hit Points and live, roll once on the table below. A wound heals after a Long Rest on land." },
+      { kind: "text", text: "### Wounds\n\n| d6 | Wound | Until it heals |\n| --- | --- | --- |\n| 1 | Cracked ribs | You can't Dash |\n| 2 | Ringing ears | Disadvantage on hearing checks |\n| 3-4 | Deep cut | Your first Hit Die each day heals nothing |\n| 5 | Wrenched arm | You can't use two-handed weapons |\n| 6 | Only a scar | Nothing, and a good story |" } ] },
+    { title: "Magic of the tide", blocks: [
+      { kind: "text", text: "Coastal casters learn these from each other. Nobody has written them down before now." },
+      { kind: "spell", name: "Brine Lash", level: 1, cost: "action", range: "30 ft", classes: "Druid, Sorcerer, Wizard", dice: "2d8", type: "cold", perLevel: "1d8", attack: true, text: "A whip of seawater lashes out from your hand. Make a ranged spell attack. On a hit, the target takes 2d8 Cold damage and is soaked." },
+      { kind: "spell", name: "Borrowed Breath", level: 2, cost: "bonus", range: "Touch", classes: "Cleric, Druid", concentration: true, text: "For up to 1 hour, a willing creature you touch breathes through your lungs. It can't drown while you have air, and you can't speak above a whisper." },
+      { kind: "spell", name: "Undertow", level: 3, cost: "action", range: "90 ft", classes: "Druid, Wizard", dice: "5d6", perLevel: "1d6", text: "Each creature in a 20-foot square makes a Strength saving throw. On a failed save it takes the damage and is pulled 15 feet towards a point you choose. On a successful one it takes half as much and stays put." } ] },
+    { title: "Gear and training", blocks: [
+      { kind: "weapon", name: "Boathook", dice: "1d8", type: "piercing", range: "10 ft", properties: "Reach, Two-Handed", simple: true, text: "On a hit you can pull a Medium or smaller target 5 feet towards you instead of adding your modifier to the damage." },
+      { kind: "item", name: "Wrecker's Lantern", sort: "Magic item", rarity: "Uncommon", attune: true, text: "Its light is seen only by people you name when you light it. Anyone else who sails within a mile must succeed on a DC 13 Wisdom saving throw or steer towards it, sure that it marks a safe harbour." },
+      { kind: "feat", name: "Sea Legs", sort: "General", needs: "Level 4+", initiative: 1, speed: 5, text: "You've spent more nights on deck than in a bed.\n\n- Moving decks and wet stone are never Difficult Terrain for you.\n- You can't be knocked Prone while aboard a ship." } ] },
+    { title: "People and monsters", blocks: [
+      { kind: "species", name: "Tideborn", size: "Medium", speed: 30, text: "Children of drowned towns that never quite emptied. They smell faintly of salt, however far inland they go.", list: [{ name: "Amphibious", text: "You can breathe air and water, and have a Swim Speed of 30 feet." }, { name: "Salt Memory", text: "Once per Long Rest, touch seawater to see the last thing that sank in it." }] },
+      { kind: "subclass", name: "Wreckwarden", className: "Ranger", text: "You guard the places where ships go down, and what is still inside them.", list: [{ level: 3, name: "Marked Hull", text: "You always know the direction and distance of one ship you've touched." }, { level: 7, name: "Pull Under", text: "Once per turn, when you hit a creature in water, it takes an extra 1d8 Cold damage and its Swim Speed is 0 until your next turn." }] },
+      { kind: "creature", name: "Bell Drowner", sort: "Large monstrosity", cr: "3", ac: 13, hp: "7d10+21", speed: "10 ft, swim 40 ft", str: 17, dex: 12, con: 16, int: 5, wis: 13, cha: 8, text: "It wears a ship's bell like a shell, and rings it to bring rescuers.", list: [{ name: "Anchor Arm", text: "+5 to hit, reach 10 ft. 2d8+3 Bludgeoning damage, and the target is Grappled (escape DC 13)." }, { name: "Toll (Recharge 5-6)", text: "Each creature within 30 feet makes a DC 13 Constitution saving throw, taking 4d6 Thunder damage on a failed save or half as much on a successful one." }] } ] } ] }),
+  makeBook({ name: "Table rules", by: "Our Thursday table", color: "#7a2e3b", paper: "parchment", about: "What we've agreed for every campaign.", chapters: [{ title: "In a fight", blocks: [
+    { kind: "rule", name: "Big crits", replaces: "Rolling the damage dice twice", status: "in", text: "On a Critical Hit, the extra dice count as their highest number. Roll the usual ones as normal." },
+    { kind: "rule", name: "Say it, don't roll it", replaces: "", status: "trial", text: "A plan that would clearly work needs no check. If you have to ask, roll." } ] }] }),
+];
+
+// ---- state
+
+const S = { view: "shelf", book: books[0].id, chapter: books[0].chapters[0].id, sel: null, read: false, kind: "", find: "", slot: 0, rolled: null, level: 20, variant: "A" };
+const book = () => books.find((b) => b.id === S.book);
+const chap = () => book().chapters.find((c) => c.id === S.chapter) ?? book().chapters[0];
+const all = (bk = book()) => bk.chapters.flatMap((c) => c.blocks);
+const find = (x) => all().find((b) => b.id === x);
+const home = (x) => book().chapters.find((c) => c.blocks.some((b) => b.id === x));
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const label = (b) => (b.kind === "text" ? b.text.replace(/[#>*|]/g, "").trim().split("\n")[0].replace(/^(.{40}\S*)\s.*$/, "$1…") || "Empty paragraph" : b.name || `Unnamed ${KINDS[b.kind].one.toLowerCase()}`);
+const signed = (x) => (x < 0 ? `−${-x}` : `+${x}`), mod = (x) => Math.floor((x - 10) / 2);
+const parseDice = (t) => { const m = /^(\d{0,2})d(\d{1,3})([+-]\d+)?$/i.exec(String(t).replace(/\s/g, "")); return m && +m[2] ? { count: m[1] === "" ? 1 : +m[1], sides: +m[2], bonus: +(m[3] ?? 0) } : null; };
+const okDice = (t) => !t || /^\d+$/.test(t) || !!parseDice(t);
+
+/** What would go wrong at the table. */
+function checks(bk) {
+  const out = [], seen = new Map();
+  for (const b of all(bk)) {
+    if (b.kind === "text") continue;
+    const say = (t) => out.push({ id: b.id, name: label(b), text: t });
+    if (!b.name.trim()) say("Needs a name.");
+    const same = `${b.kind}:${b.name.trim().toLowerCase()}`;
+    if (b.name.trim() && seen.has(same)) say("Another one in this book has the same name.");
+    seen.set(same, 1);
+    for (const f of KINDS[b.kind].fields) if (f.type === "dice" && !okDice(b[f.k])) say(`${f.label}: “${b[f.k]}” can't be rolled. Write it like 2d6+3.`);
+    if (["spell", "weapon"].includes(b.kind) && b.dice && !b.type.trim()) say("Has dice, but not what they're for. Add a damage type or healing.");
+    if (!b.text.trim() && !b.list?.length && b.kind !== "weapon") say("Has no description yet.");
+  }
+  return out;
+}
+
+// ---- undo
+
+let before = null;
+const snap = () => (before = JSON.stringify([books, S]));
+let gone;
+function toast(text, undo) { clearTimeout(gone); $("#toast").innerHTML = `${esc(text)}${undo ? ' <button data-act="undo">Undo</button>' : ""}`; gone = setTimeout(() => ($("#toast").innerHTML = ""), 7000); }
+
+// ---- the finished page
+
+const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+function md(s) {
+  const lines = s.split("\n"), out = [];
+  const take = (re) => { const got = []; while (lines.length && re.test(lines[0])) got.push(lines.shift()); return got; };
+  while (lines.length) {
+    const l = lines[0];
+    if (!l.trim()) lines.shift();
+    else if (/^#+ /.test(l)) { lines.shift(); const t = inline(l.replace(/^#+ /, "")); out.push(/^####/.test(l) ? `<h4>${t}</h4>` : `<h3>${t}</h3>`); }
+    else if (/^\|/.test(l)) {
+      const rows = take(/^\|/).filter((r) => !/^\|[\s|:-]+$/.test(r)).map((r) => r.replace(/^\||\|\s*$/g, "").split("|").map((x) => x.trim()));
+      if (!rows.length) continue;
+      const [h, ...rest] = rows;
+      out.push(`<table><thead><tr>${h.map((x) => `<th>${/^d\d+$/i.test(x) ? `<button data-act="table" title="Roll on this table">${esc(x)}</button>` : inline(x)}</th>`).join("")}</tr></thead><tbody>${rest.map((r) => `<tr>${h.map((_, i) => `<td>${inline(r[i] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    }
+    else if (/^[-*] /.test(l)) out.push(`<ul>${take(/^[-*] /).map((x) => `<li>${inline(x.slice(2))}</li>`).join("")}</ul>`);
+    else if (/^>/.test(l)) out.push(`<blockquote>${take(/^>/).map((x) => inline(x.replace(/^> ?/, ""))).join("<br>")}</blockquote>`);
+    else { const p = [lines.shift(), ...take(/^(?!\s*$|#+ |\||[-*] |>)/)]; out.push(`<p>${p.map(inline).join("<br>")}</p>`); }
+  }
+  return `<div class="md">${out.join("")}</div>`;
+}
+const facts = (rows) => { const r = rows.filter(([, v]) => v); return r.length ? `<dl class="facts">${r.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""; };
+const named = (f, v) => f.from.find(([x]) => x === v)?.[1] ?? v;
+const fieldOf = (kind, k) => KINDS[kind].fields.find((f) => f.k === k);
+function entry(b) {
+  if (b.kind === "text") return b.text.trim() ? md(b.text) : '<p class="blank">Click to write</p>';
+  const runin = (b.list ?? []).map((x) => `<p class="runin">${b.kind === "subclass" ? `<span class="soft" style="color:var(--faint)">Level ${x.level}</span> ` : ""}<b>${esc(x.name || "Unnamed")}.</b> ${inline(x.text)}</p>`).join("");
+  let sub = "", mid = "";
+  if (b.kind === "rule") sub = [b.replaces && `Takes the place of: ${b.replaces}`, b.status === "trial" && "We're trying this one out"].filter(Boolean).join(". ");
+  if (b.kind === "spell") { sub = `${b.level === "0" ? "Cantrip" : `Level ${b.level} spell`}${b.classes ? ` for ${b.classes}` : ""}`; mid = facts([["Casting time", named(fieldOf("spell", "cost"), b.cost)], ["Range", b.range], ["Lasts", b.concentration ? "With concentration" : ""], ["Rolls", [b.dice, b.type].filter(Boolean).join(" ")], ["Higher slots", b.perLevel && `${b.perLevel} more per level`]]); }
+  if (b.kind === "weapon") { sub = `${b.simple ? "Simple" : "Martial"} ${b.ranged ? "ranged" : "melee"} weapon`; mid = facts([["Damage", `${b.dice} ${b.type}`.trim()], ["Range", b.range], ["Properties", b.properties]]); }
+  if (b.kind === "item") sub = [b.sort === "Magic item" ? "Magic item" : "Adventuring gear", b.rarity.toLowerCase(), b.attune && "needs attunement"].filter(Boolean).join(", ");
+  if (b.kind === "feat") { sub = `${b.sort} feat${b.needs ? `, needs ${b.needs}` : ""}`; mid = facts(["ac", "initiative", "speed", "maxHp"].map((k) => [fieldOf("feat", k).label, b[k] ? signed(b[k]) : ""])); }
+  if (b.kind === "species") mid = facts([["Size", b.size], ["Speed", `${b.speed} ft`]]);
+  if (b.kind === "subclass") sub = b.className ? `${b.className} subclass` : "Subclass";
+  if (b.kind === "creature") { sub = b.sort; const d = parseDice(b.hp); mid = facts([["Armor Class", b.ac], ["Hit Points", d ? `${Math.floor((d.count * (d.sides + 1)) / 2 + d.bonus)} (${b.hp})` : b.hp], ["Speed", b.speed], ["Challenge", b.cr]]) + `<div class="six">${["str", "dex", "con", "int", "wis", "cha"].map((a) => `<div><b>${a[0].toUpperCase() + a.slice(1)}</b>${b[a]} (${signed(mod(b[a]))})</div>`).join("")}</div>`; }
+  return `<div class="entry ${b.kind}"><h3>${b.name ? esc(b.name) : `<span class="blank">${esc(label(b))}</span>`}</h3>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}${mid}${b.text.trim() ? md(b.text) : ""}${runin}</div>`;
+}
+const onBook = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#1c1a10" : "#fff"; };
+const colors = (b) => `--book:${b.color};--on-book:${onBook(b.color)}`;
+const cover = (b) => `<strong>${esc(b.name || "Untitled book")}</strong><span>${esc(b.by)}</span>`;
+
+// ---- pieces the editors share
+
+function form(b) {
+  const K = KINDS[b.kind], copies = b.name || b.text ? [] : FREE[b.kind] ?? [];
+  const F = (f) => {
+    const at = `data-id="${b.id}" data-f="${f.k}"`, v = b[f.k];
+    if (f.type === "yes") return `<label class="check"><input type="checkbox" ${at} ${v ? "checked" : ""}> ${f.label}</label>`;
+    const c = f.type === "pick" ? `<select ${at}>${f.from.map(([x, t]) => `<option value="${esc(x)}" ${x === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<input ${at} ${f.type === "num" ? 'type="number"' : ""} value="${esc(v)}" placeholder="${esc(f.ph ?? "")}">`;
+    return `<label class="f"><span>${f.label}</span>${c}</label>`;
+  };
+  const wide = b.kind === "rule" ? K.fields.map(F).join("") : `<div class="two">${K.fields.map(F).join("")}</div>`;
+  return `${copies.length ? `<label class="f"><span>Start from the free rules</span><select data-copy="${b.id}"><option value="">Empty</option>${copies.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+    ${b.kind === "text" ? "" : `<label class="f"><span>Name</span><input data-id="${b.id}" data-f="name" value="${esc(b.name)}"></label>`}${wide}
+    <label class="f"><span>${b.kind === "text" ? "Text" : "Description"}</span><textarea data-id="${b.id}" data-f="text" ${b.kind === "text" ? 'style="min-height:16em"' : ""}>${esc(b.text)}</textarea><small>**bold**, *italic*, - list, &gt; read aloud, ### heading</small></label>
+    ${K.list ? `<div><span class="small"><b>${{ trait: "Traits", feature: "Features", action: "Actions" }[K.list]}</b></span>${b.list.map((x, i) => `<div class="li"><div class="row">${K.levels ? `<input class="lv" type="number" min="1" max="20" aria-label="Level" data-id="${b.id}" data-li="${i}" data-f="level" value="${x.level}">` : ""}<input aria-label="Name" placeholder="Name" data-id="${b.id}" data-li="${i}" data-f="name" value="${esc(x.name)}"><button class="btn" data-act="unlist" data-id="${b.id}" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></div><textarea aria-label="What it does" placeholder="What it does" data-id="${b.id}" data-li="${i}" data-f="text">${esc(x.text)}</textarea></div>`).join("")}<button class="btn" data-act="list" data-id="${b.id}">Add ${K.list === "action" ? "an" : "a"} ${K.list}</button></div>` : ""}`;
+}
+const place = (b) => `<label class="f"><span>Chapter</span><select data-move="${b.id}">${book().chapters.map((c) => `<option value="${c.id}" ${c === home(b.id) ? "selected" : ""}>${esc(c.title || "Untitled chapter")}</option>`).join("")}</select></label>`;
+const settings = (b) => `<h2>About this book</h2>
+  <label class="f"><span>Title</span><input data-b="name" value="${esc(b.name)}"></label><label class="f"><span>By</span><input data-b="by" value="${esc(b.by)}"></label>
+  <label class="f"><span>What it's for</span><textarea data-b="about">${esc(b.about)}</textarea></label>
+  <div class="two"><label class="f"><span>Rules</span><select data-b="edition">${["2024", "2014"].map((e) => `<option ${e === b.edition ? "selected" : ""}>${e}</option>`).join("")}</select></label>
+  <label class="f"><span>Paper</span><select data-b="paper">${["plain", "parchment", "night"].map((p) => `<option value="${p}" ${p === b.paper ? "selected" : ""}>${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select></label></div>
+  <div class="f"><span>Colour</span><div class="sw">${COLORS.map((c) => `<button style="background:${c}" data-act="color" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === b.color}"></button>`).join("")}<input type="color" data-b="color" aria-label="Another colour" value="${b.color}"></div></div>
+  <div><button class="txt bad" data-act="dropbook">Remove this book</button></div>`;
+const fmt = () => `<div class="fmt" role="group" aria-label="Formatting">${[["h", "Heading"], ["b", "Bold"], ["i", "Italic"], ["l", "List"], ["q", "Read aloud"], ["t", "Random table"]].map(([k, t]) => `<button class="btn" data-fmt="${k}">${t}</button>`).join("")}</div>`;
+function format(ta, k) {
+  const { selectionStart: a, selectionEnd: z, value: v } = ta, at = v.slice(a, z);
+  const own = a && v[a - 1] !== "\n" ? "\n\n" : "";
+  const put = { h: `${own}### ${at || "Heading"}\n\n`, b: `**${at || "bold"}**`, i: `*${at || "italic"}*`, l: own + (at || "First\nSecond").split("\n").map((x) => `- ${x}`).join("\n"), q: own + (at || "Read this to the players.").split("\n").map((x) => `> ${x}`).join("\n"), t: `${own}| d4 | What happens |\n| --- | --- |\n| 1 | First |\n| 2 | Second |\n| 3 | Third |\n| 4 | Fourth |\n` }[k];
+  ta.focus(); document.execCommand("insertText", false, put); // Keeps the box's own undo.
+}
+
+// ---- A: on the page
+
+function A() {
+  const bk = book(), ch = chap(), sel = S.sel && find(S.sel), i = bk.chapters.indexOf(ch);
+  return `<div class="a"><nav class="scroll" data-scroll="nav" aria-label="Contents">${outline()}</nav>
+  <main class="scroll desk" data-scroll="desk"><div class="paper ${bk.paper}"><div class="row small" style="font-family:system-ui"><span class="soft" style="color:var(--faint)">Chapter ${i + 1}</span><span class="push"></span><button class="btn" data-act="chup" ${i ? "" : "disabled"}>Move up</button><button class="btn" data-act="chdown" ${i < bk.chapters.length - 1 ? "" : "disabled"}>Move down</button><button class="btn" data-act="chdrop" ${bk.chapters.length > 1 ? "" : "disabled"}>Remove chapter</button></div>
+    <input class="title" aria-label="Chapter title" placeholder="Chapter title" data-title value="${esc(ch.title)}">
+    ${ch.blocks.map((b, i) => `<button class="plus" data-act="add" data-at="${i}">Add here</button><div class="block ${b.id === S.sel ? "on" : ""}" data-block="${b.id}"><div class="bar"><button data-act="up" data-id="${b.id}" aria-label="Move ${esc(label(b))} up">Up</button><button data-act="down" data-id="${b.id}" aria-label="Move ${esc(label(b))} down">Down</button><button data-act="copy" data-id="${b.id}">Duplicate</button><button data-act="drop" data-id="${b.id}">Remove</button></div>
+      ${b.kind === "text" && b.id === S.sel ? `${fmt()}<textarea data-id="${b.id}" data-f="text" data-page aria-label="Text" placeholder="Write, or type / to add a rule, spell or creature">${esc(b.text)}</textarea>` : `<div class="body ${b.kind === "text" ? "write" : ""}" role="button" tabindex="0" data-act="sel" data-id="${b.id}" data-live="${b.id}">${entry(b)}</div>`}</div>`).join("")}
+    <button class="plus last" data-act="add" data-at="${ch.blocks.length}">Add to this chapter</button></div></main>
+  <aside class="scroll form" data-scroll="side">${sel && sel.kind !== "text" ? `<div class="row"><h2>${KINDS[sel.kind].one}</h2><button class="txt push" data-act="sel" data-id="">About this book</button></div>${form(sel)}${place(sel)}` : sel ? `<h2>Writing</h2><p class="soft">Write straight onto the page. Click anywhere else to see how it reads.</p>${place(sel)}<div><button class="txt" data-act="sel" data-id="">About this book</button></div>` : settings(bk)}</aside></div>`;
+}
+const outline = () => `${book().chapters.map((c) => `<button class="ch" data-act="ch" data-id="${c.id}" aria-current="${c === chap()}">${esc(c.title || "Untitled chapter")}</button>${c === chap() ? c.blocks.filter((b) => b.kind !== "text").map((b) => `<button class="in" data-act="go" data-id="${b.id}" aria-current="${b.id === S.sel}">${esc(label(b))}</button>`).join("") : ""}`).join("")}<button class="txt" style="padding:6px 8px" data-act="newch">Add a chapter</button>`;
+
+// ---- B: as text
+
+const plainField = (f, v) => (f.type === "yes" ? (v ? "yes" : "no") : String(v));
+function toSource(bk) {
+  return bk.chapters.map((c) => [`# ${c.title}`, ...c.blocks.map((b) => {
+    if (b.kind === "text") return b.text.replace(/^# /gm, "## ").trim();
+    const K = KINDS[b.kind];
+    const head = K.fields.filter((f) => b[f.k] !== first(f) || f.k === "level").map((f) => `${f.k}: ${plainField(f, b[f.k])}`);
+    const rows = (b.list ?? []).map((x) => `${K.list}: ${K.levels ? `${x.level} | ` : ""}${x.name} | ${x.text.replace(/\n/g, "\\n")}`);
+    return [`::: ${b.kind} ${b.name}`.trim(), ...head, ...rows, "", b.text.trim(), ":::"].join("\n");
+  }).filter(Boolean)].join("\n\n")).join("\n\n\n") + "\n";
+}
+/** Chapters from text, with the line each block starts on, and what couldn't be read. */
+function fromSource(src) {
+  const chapters = [], wrong = [], lines = src.split("\n");
+  let ch, words = [], from = 0;
+  const into = () => (ch ?? chapters.push((ch = { title: "", blocks: [] })), ch);
+  const flush = () => { const t = words.join("\n").trim(); if (t) into().blocks.push({ ...make("text", { text: t }), line: from }); words = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], open = /^:::\s*(\w+)\s*(.*)$/.exec(l);
+    if (/^# /.test(l)) { flush(); chapters.push((ch = { title: l.slice(2).trim(), blocks: [], line: i })); continue; }
+    if (open && Object.hasOwn(KINDS, open[1]) && open[1] !== "text") {
+      flush();
+      const kind = open[1], K = KINDS[kind], g = { name: open[2].trim(), list: [] }, line = i;
+      for (i++; i < lines.length && lines[i].trim() && lines[i].trim() !== ":::"; i++) {
+        const m = /^(\w+):\s*(.*)$/.exec(lines[i]), f = m && K.fields.find((f) => f.k.toLowerCase() === m[1].toLowerCase());
+        if (m && m[1] === K.list) { const p = m[2].split("|").map((x) => x.trim()), level = K.levels ? p.shift() : 3; g.list.push({ level, name: p.shift() ?? "", text: p.join(" | ").replace(/\\n/g, "\n") }); }
+        else if (!f) { if (m) wrong.push({ line: i, text: `A ${K.one.toLowerCase()} has no “${m[1]}”. It can have ${[...K.fields.map((f) => f.k), K.list].filter(Boolean).join(", ")}.` }); else break; }
+        else if (f.type === "pick" && !f.from.some(([x]) => x === m[2].trim())) wrong.push({ line: i, text: `“${m[2]}” isn't one of: ${f.from.map(([x]) => x).filter(Boolean).join(", ")}.` });
+        else if (f.type === "num" && !Number.isFinite(Number(m[2]))) wrong.push({ line: i, text: `“${m[2]}” isn't a number.` });
+        else g[f.k] = f.type === "yes" ? /^(yes|true)$/i.test(m[2].trim()) : m[2].trim();
+      }
+      const body = [];
+      while (i < lines.length && lines[i].trim() !== ":::" && !/^(# |:::\s*\w)/.test(lines[i])) body.push(lines[i++]);
+      if (lines[i]?.trim() !== ":::") { wrong.push({ line, text: `“${g.name || K.one}” needs ::: on a line of its own at the end.` }); i--; }
+      into().blocks.push({ ...make(kind, { ...g, text: body.join("\n").trim() }), line });
+      continue;
+    }
+    if (open) wrong.push({ line: i, text: `There is no “${open[1]}”. Use ${Object.keys(KINDS).slice(1).join(", ")}.` });
+    if (!words.length) from = i;
+    words.push(l);
+  }
+  flush();
+  return { chapters: chapters.length ? chapters : [{ title: "", blocks: [] }], wrong };
+}
+let wrong = [];
+const starts = new Map();
+/** Takes in the text, keeping ids where the blocks are still in the same place. */
+function readSource(src) {
+  const got = fromSource(src), old = book().chapters;
+  wrong = got.wrong; starts.clear();
+  book().chapters = got.chapters.map((c, i) => ({ id: old[i]?.id ?? id(), title: c.title, blocks: c.blocks.map(({ line, ...b }, j) => { const was = old[i]?.blocks[j]; if (was?.kind === b.kind) b.id = was.id; starts.set(b.id, line); return b; }) }));
+  if (!book().chapters.some((c) => c.id === S.chapter)) S.chapter = book().chapters[0].id;
+}
+const preview = () => book().chapters.map((c) => `<section><h2 class="title">${esc(c.title || "Untitled chapter")}</h2>${c.blocks.map((b) => `<div class="block" data-act="line" data-id="${b.id}" data-block="${b.id}">${entry(b)}</div>`).join("")}</section>`).join("");
+const wrongs = () => [...wrong.map((w) => `<button data-act="toline" data-line="${w.line}"><b>Line ${w.line + 1}</b> ${esc(w.text)}</button>`), ...checks(book()).map((c) => `<button data-act="toline" data-line="${starts.get(c.id) ?? 0}"><b>${esc(c.name)}</b> ${esc(c.text)}</button>`)].join("") || '<span class="soft">Everything can be read.</span>';
+function B() {
+  const src = toSource(book()); readSource(src);
+  return `<div class="b"><div class="src"><div class="tools row"><button class="btn" data-act="add" data-at="src">Add an entry</button>${fmt().replace('class="fmt"', 'class="fmt" style="margin:0"')}</div><textarea id="src" spellcheck="false" aria-label="The book as text">${esc(src)}</textarea><div class="wrong small" id="wrong">${wrongs()}</div></div>
+  <main class="scroll paper ${book().paper}" id="preview" data-scroll="preview">${preview()}</main></div>`;
+}
+/** Puts the cursor on a line and brings it into sight, counting wrapped lines. */
+function toLine(line) {
+  const ta = $("#src"), at = ta.value.split("\n").slice(0, line).join("\n").length + (line ? 1 : 0), m = document.createElement("div"), cs = getComputedStyle(ta);
+  m.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;width:${ta.clientWidth}px;padding:${cs.padding};font:${cs.font};tab-size:2`;
+  m.textContent = ta.value.slice(0, at); document.body.append(m);
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(at, at); ta.scrollTop = m.offsetHeight - 90; m.remove();
+}
+
+// ---- C: entry by entry
+
+// Who entries are tried out on.
+const MIRA = { name: "Mira", what: "level 5 wizard", level: 5, str: 0, dex: 2, prof: 3, cast: 4, ac: 12, initiative: 2, speed: 30, maxHp: 32 };
+const shown = () => all().filter((b) => (!S.kind || b.kind === S.kind) && (b.name + b.text).toLowerCase().includes(S.find.toLowerCase()));
+function C() {
+  const sel = S.sel && find(S.sel);
+  return `<div class="c"><nav class="scroll" data-scroll="kinds" aria-label="Kinds"><button class="btn main" style="width:100%;margin-bottom:12px" data-act="add" data-at="end">New entry</button><div id="kinds">${kinds()}</div><button class="kind" style="margin-top:14px" data-act="sel" data-id="" aria-pressed="${!sel}">About this book</button></nav>
+  <section class="scroll" data-scroll="list"><input type="search" id="find" aria-label="Find in this book" placeholder="Find in this book" value="${esc(S.find)}" style="margin-bottom:8px"><div id="picks">${picks()}</div></section>
+  <main class="scroll form" data-scroll="form">${sel ? `<div class="row"><h2>${KINDS[sel.kind].one}</h2><span class="push"></span><button class="btn" data-act="copy" data-id="${sel.id}">Duplicate</button><button class="btn" data-act="drop" data-id="${sel.id}">Remove</button></div>${form(sel)}${place(sel)}` : settings(book())}</main>
+  <aside class="scroll try" data-scroll="try" id="try">${tryOut()}</aside></div>`;
+}
+const kinds = () => [["", "Everything", all().length], ...Object.entries(KINDS).map(([k, K]) => [k, K.many, all().filter((b) => b.kind === k).length])].map(([k, t, c]) => `<button class="kind" data-act="kind" data-k="${k}" aria-pressed="${S.kind === k}">${t}<span>${c}</span></button>`).join("");
+function picks() {
+  const bad = new Set(checks(book()).map((c) => c.id)), list = shown();
+  return list.map((b) => `<button class="pick" data-act="sel" data-id="${b.id}" aria-current="${b.id === S.sel}"><b>${esc(label(b))}</b><span class="small soft">${KINDS[b.kind].one} in ${esc(home(b.id).title || "an untitled chapter")}</span>${bad.has(b.id) ? '<span class="small bad"><br>Needs a look</span>' : ""}</button>`).join("") || `<p class="soft">${S.find ? "Nothing matches that." : "None yet. Add one with New entry."}</p>`;
+}
+const roller = (text, dice, what, main) => `<button class="btn ${main ? "main" : ""}" data-act="roll" data-dice="${esc(dice)}" data-what="${esc(what)}">${esc(text)}</button>`;
+function tryOut() {
+  const b = S.sel && find(S.sel);
+  if (!b) return `<h2>Cover</h2><div class="cover" style="margin-top:12px;max-width:260px">${cover(book())}</div>`;
+  let body = "";
+  const change = (k, name, to) => `<div class="chg"><span>${name}</span><b>${MIRA[k]}${to !== MIRA[k] ? ` to ${to}` : ""}</b></div>`;
+  if (b.kind === "spell") {
+    const lv = +b.level, slot = Math.max(lv, S.slot), d = parseDice(b.dice), p = parseDice(b.perLevel);
+    if (lv) body += `<p class="small"><b>Slot</b></p><div class="row">${Array.from({ length: Math.min(4, 10 - lv) }, (_, i) => lv + i).map((l) => `<button class="btn" data-act="slot" data-l="${l}" aria-pressed="${l === slot}">${l}</button>`).join("")}</div>`;
+    const c = d && (lv ? { ...d, count: d.count + (p ? p.count * (slot - lv) : 0), bonus: d.bonus + (p ? p.bonus * (slot - lv) : 0) } : { ...d, count: d.count * 2 });
+    const bonus = c ? c.bonus + (b.type === "healing" ? MIRA.cast : 0) : 0, dice = c && `${c.count}d${c.sides}${bonus ? (bonus > 0 ? "+" : "") + bonus : ""}`;
+    body += `<div class="row">${b.attack ? roller(`Attack ${signed(MIRA.cast + MIRA.prof)}`, `1d20+${MIRA.cast + MIRA.prof}`, "To hit") : ""}${dice ? roller(`Roll ${dice}`, dice, b.type || "Total", true) : ""}</div>${!dice && !b.attack ? '<p class="soft">Casting it spends the slot. There is nothing to roll.</p>' : ""}`;
+  } else if (b.kind === "weapon") {
+    const m = b.ranged ? MIRA.dex : /finesse/i.test(b.properties) ? Math.max(MIRA.str, MIRA.dex) : MIRA.str, hit = m + (b.simple ? MIRA.prof : 0), d = parseDice(b.dice), t = d ? d.bonus + m : 0;
+    body = `<div class="row">${roller(`Attack ${signed(hit)}`, `1d20+${hit}`, "To hit")}${d ? roller(`Damage ${d.count}d${d.sides}${t ? signed(t) : ""}`, `${d.count}d${d.sides}${t ? (t > 0 ? "+" : "") + t : ""}`, b.type || "Total", true) : ""}</div>${b.simple ? "" : '<p class="soft">Wizards aren\'t proficient with martial weapons, so there is no proficiency bonus.</p>'}`;
+  } else if (b.kind === "feat") body = ["ac", "initiative", "speed", "maxHp"].map((k) => change(k, fieldOf("feat", k).label, MIRA[k] + b[k])).join("");
+  else if (b.kind === "species") body = change("speed", "Speed", b.speed);
+  else if (b.kind === "subclass") body = `<label class="f"><span>What they have at level ${S.level}</span><input type="range" min="1" max="20" value="${S.level}" id="lvl" style="padding:0"></label><p>${b.list.filter((x) => x.level <= S.level).map((x) => esc(x.name || "Unnamed")).join(", ") || "Nothing yet"}</p>`;
+  else if (b.kind === "creature") body = `<div class="row">${roller(`Initiative ${signed(mod(b.dex))}`, `1d20${mod(b.dex) < 0 ? "" : "+"}${mod(b.dex)}`, "Initiative")}${parseDice(b.hp) ? roller(`Hit points ${b.hp}`, b.hp, "Hit points") : ""}</div>`;
+  else if (b.kind === "rule") body = `<p class="soft">${b.status === "trial" ? "Players see this marked as a trial." : "Players see this under House rules, next to the official ones."}</p>`;
+  // Any dice in the words can be thrown as well.
+  const words = b.kind === "text" ? [] : [{ name: "", text: b.text }, ...(b.list ?? [])].flatMap((x) => [...x.text.matchAll(/\b\d{0,2}d\d{1,3}(?:\s?[+-]\s?\d+)?/g)].map((m) => [x.name, m[0].replace(/\s/g, "")]));
+  const extra = ["spell", "weapon"].includes(b.kind) ? [] : words;
+  if (extra.length) body += `<div class="row">${extra.map(([name, d]) => roller(`${name ? `${name.replace(/ \(.*/, "")} ` : ""}${d}`, d, name || "Total")).join("")}</div>`;
+  const r = S.rolled?.id === b.id ? `<div><p class="total">${S.rolled.total}</p><p class="soft">${esc(S.rolled.what)}: ${esc(S.rolled.detail)}</p></div>` : "";
+  return `<div class="form">${b.kind === "text" ? "<h2>In the book</h2>" : `<h2>Try it${["rule", "creature", "item"].includes(b.kind) ? "" : ` on ${MIRA.name}, ${MIRA.what}`}</h2>`}${body}${r}</div><div class="paper ${book().paper}">${entry(b)}</div>`;
+}
+
+// ---- reading
+
+const reading = () => { const b = book(); return `<div class="read scroll" style="flex:1" data-scroll="read"><div class="row noprint"><span class="soft">This is how the book looks when it's shared or printed.</span><button class="btn push" data-act="print">Print or save as PDF</button></div><div class="cover">${cover(b)}</div>
+  <div class="paper ${b.paper}"><h2 class="title">${esc(b.name || "Untitled book")}</h2><p style="margin:10px 0 24px">${esc(b.about)}</p><div class="toc">${b.chapters.map((c) => { const k = c.blocks.filter((x) => x.kind !== "text").length; return `<button data-act="jump" data-id="${c.id}">${esc(c.title || "Untitled chapter")}<span>${k} ${k === 1 ? "entry" : "entries"}</span></button>`; }).join("")}</div></div>
+  ${b.chapters.map((c) => `<section class="paper ${b.paper}" id="r-${c.id}"><h2 class="title">${esc(c.title || "Untitled chapter")}</h2><div class="flow">${c.blocks.filter((x) => x.kind !== "text" || x.text.trim()).map((x) => `<div>${entry(x)}</div>`).join("") || '<p class="blank">Nothing in this chapter yet.</p>'}</div></section>`).join("")}</div>`; };
+
+// ---- drawing it all
+
+const VARIANTS = { A: ["Page", A], B: ["Source", B], C: ["Workshop", C] };
+const shelf = () => `<div class="scroll shelf" data-scroll="shelf" style="flex:1"><h2>Your homebrew books</h2><p class="soft">House rules, spells, gear and creatures of your own, to use beside the official books.</p><div class="grid">${books.map((b) => { const k = all(b).filter((x) => x.kind !== "text").length; return `<div style="${colors(b)}"><button class="cover" data-act="open" data-id="${b.id}">${cover(b)}</button><p class="under soft">${k} ${k === 1 ? "entry" : "entries"}, ${b.edition} rules</p></div>`; }).join("")}<button class="new" data-act="newbook">Start a new book</button></div></div>`;
+const checkText = () => { const c = checks(book()).length; return c ? `${c} to check` : "All good"; };
+function render(focus) {
+  const keep = Object.fromEntries($$("[data-scroll]").map((e) => [e.dataset.scroll, e.scrollTop]));
+  if (S.view === "shelf") $("#app").innerHTML = `<header><h1>tri-dnd</h1><button class="btn push" data-act="openfile">Open file</button></header>${shelf()}`;
+  else {
+    const b = book();
+    $("#app").setAttribute("style", colors(b));
+    $("#app").innerHTML = `<header><button class="btn" data-act="shelf">All books</button><h1 id="bname">${esc(b.name || "Untitled book")}</h1><span class="push"></span><button class="btn" id="checks" data-act="checks">${checkText()}</button><button class="btn" data-act="savefile">Save file</button><button class="btn main" data-act="read">${S.read ? "Edit" : "Read"}</button></header>${S.read ? reading() : VARIANTS[S.variant][1]()}`;
+  }
+  $("#proto").innerHTML = `<button data-act="prev" aria-label="Previous variant">←</button><b>${S.variant}: ${VARIANTS[S.variant][0]}</b><button data-act="next" aria-label="Next variant">→</button><button data-act="data">Data</button>`;
+  for (const e of $$("[data-scroll]")) e.scrollTop = keep[e.dataset.scroll] ?? 0;
+  if (focus) { const e = $(focus); e?.focus({ preventScroll: true }); e?.scrollIntoView({ block: "nearest" }); if (e?.matches("textarea")) e.setSelectionRange(e.value.length, e.value.length); }
+}
+/** After typing: everything that shows the entry, but not the box being typed in. */
+function refresh() {
+  for (const e of $$("[data-live]")) { const b = find(e.dataset.live); if (b) e.innerHTML = entry(b); }
+  const put = (q, html) => { const e = $(q); if (e) e.innerHTML = html(); };
+  put(".a nav", outline); put("#picks", picks); put("#kinds", kinds); put("#try", tryOut); put("#checks", checkText); put("#bname", () => esc(book().name || "Untitled book"));
+}
+function variant(v) { S.variant = v; S.read = false; if (S.view === "shelf") S.view = "book"; const u = new URL(location); u.searchParams.set("variant", v); try { history.replaceState(null, "", u); } catch {} render(); }
+function menu(from, at) {
+  const m = $("#menu"), r = from.getBoundingClientRect();
+  m.innerHTML = Object.entries(KINDS).map(([k, K]) => `<button data-act="insert" data-k="${k}" data-at="${at}"><b>${K.one}</b><br><span class="small soft">${K.about}</span></button>`).join("");
+  m.showPopover();
+  m.style.left = `${Math.max(8, Math.min(r.left + (r.width > 400 ? r.width / 2 - 150 : 0), innerWidth - 308))}px`;
+  m.style.top = `${Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8))}px`;
+  m.querySelector("button").focus();
+}
+/** What src/modules/characters/books.ts would be given. */
+function forApp(b) {
+  const of = (k) => all(b).filter((x) => x.kind === k), list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+  return { key: `own:${b.id}`, name: b.name, edition: b.edition, licence: "",
+    spells: of("spell").map(({ name, level, cost, range, concentration, attack, dice, type, perLevel, text, classes }) => ({ name, level: +level, cost, range, concentration, attack, dice, type, perLevel, text, classes: list(classes) })),
+    weapons: of("weapon").map(({ name, dice, type, simple, range, ranged, properties, text }) => ({ name, dice, type, simple, range, ranged, properties: list(properties), text })),
+    gear: of("item").map((x) => ({ name: x.name, kind: x.sort, text: `${[x.rarity && `${x.rarity}.`, x.attune && "Needs attunement."].filter(Boolean).join(" ")}\n\n${x.text}`.trim() })),
+    feats: of("feat").map((x) => ({ name: x.name, kind: x.sort, text: `${x.needs ? `Needs: ${x.needs}.\n` : ""}${x.text}` })) };
+}
+function dialog(html) { const d = $("#dlg"); d.innerHTML = `${html}<div class="row" style="margin-top:14px"><button class="btn push" data-act="close">Close</button></div>`; if (!d.open) d.showModal(); d.scrollTop = 0; }
+
+// ---- what the buttons do
+
+const swap = (list, i, j) => { if (i < 0 || j < 0 || j >= list.length) return; snap(); [list[i], list[j]] = [list[j], list[i]]; };
+const ACT = {
+  open: (d) => { S.view = "book"; S.book = d.id; S.chapter = book().chapters[0].id; S.sel = null; S.read = false; S.kind = S.find = ""; render(); },
+  shelf: () => { S.view = "shelf"; render(); },
+  newbook: () => { snap(); const b = makeBook({ color: COLORS[books.length % COLORS.length] }); books.push(b); ACT.open({ id: b.id }); $('[data-b="name"]')?.focus(); },
+  dropbook: () => { snap(); const b = book(); books.splice(books.indexOf(b), 1); S.view = "shelf"; render(); toast(`${b.name || "Untitled book"} removed`, true); },
+  color: (d) => { book().color = d.c; render(`[data-c="${d.c}"]`); },
+  read: () => { S.read = !S.read; render(); },
+  print: () => window.print(),
+  jump: (d) => $(`#r-${d.id}`).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }),
+  ch: (d) => { S.chapter = d.id; S.sel = null; render(); $(".desk").scrollTop = 0; },
+  newch: () => { snap(); const c = chapter(""); book().chapters.push(c); S.chapter = c.id; S.sel = null; render("[data-title]"); },
+  chup: () => { const l = book().chapters, i = l.indexOf(chap()); S.chapter = chap().id; swap(l, i, i - 1); render(); },
+  chdown: () => { const l = book().chapters, i = l.indexOf(chap()); S.chapter = chap().id; swap(l, i, i + 1); render(); },
+  chdrop: () => { snap(); const l = book().chapters, c = chap(); l.splice(l.indexOf(c), 1); S.chapter = l[0].id; S.sel = null; render(); toast(`${c.title || "Chapter"} removed`, true); },
+  sel: (d) => { S.sel = d.id || null; S.slot = 0; if (S.sel) S.chapter = home(S.sel).id; render(S.variant === "A" && S.sel && find(S.sel).kind === "text" ? "[data-page]" : ""); },
+  go: (d) => { S.sel = d.id; render(); $(`[data-block="${d.id}"]`)?.scrollIntoView({ block: "center" }); },
+  up: (d) => { const l = home(d.id).blocks, i = l.findIndex((b) => b.id === d.id); swap(l, i, i - 1); render(`[data-act=up][data-id="${d.id}"]`); },
+  down: (d) => { const l = home(d.id).blocks, i = l.findIndex((b) => b.id === d.id); swap(l, i, i + 1); render(`[data-act=down][data-id="${d.id}"]`); },
+  copy: (d) => { snap(); const l = home(d.id).blocks, b = find(d.id), c = make(b.kind, { ...b, name: b.name && `${b.name} (copy)` }); l.splice(l.indexOf(b) + 1, 0, c); S.sel = c.id; render(); },
+  drop: (d) => { snap(); const l = home(d.id).blocks, b = find(d.id); l.splice(l.indexOf(b), 1); S.sel = null; render(); toast(`${label(b)} removed`, true); },
+  undo: () => { if (!before) return; const [bs, s] = JSON.parse(before); books.splice(0, books.length, ...bs); const v = S.variant; Object.assign(S, s, { variant: v }); before = null; $("#toast").innerHTML = ""; render(); },
+  add: (d, el) => menu(el, d.at),
+  insert: (d) => {
+    $("#menu").hidePopover();
+    if (d.at === "src") { const ta = $("#src"), K = KINDS[d.k], own = ta.selectionStart && ta.value[ta.selectionStart - 1] !== "\n" ? "\n\n" : ""; ta.focus(); document.execCommand("insertText", false, d.k === "text" ? `${own}Write here.\n\n` : `${own}::: ${d.k} New ${K.one.toLowerCase()}\n${K.fields.filter((f) => f.type !== "yes").map((f) => `${f.k}: ${f.type === "dice" || !f.type ? f.ph && f.k !== "replaces" ? f.ph : "" : first(f)}\n`).join("")}${K.list ? `${K.list}: ${K.levels ? "3 | " : ""}Name | What it does\n` : ""}\nWhat it does.\n:::\n\n`); return; }
+    snap(); const b = make(d.k), l = chap().blocks; l.splice(d.at === "end" ? l.length : +d.at, 0, b); S.sel = b.id; if (S.variant === "C") { S.kind = S.find = ""; }
+    render(d.k === "text" ? `textarea[data-id="${b.id}"]` : `[data-id="${b.id}"][data-f=name]`); if (S.variant === "A") $(`[data-block="${b.id}"]`).scrollIntoView({ block: "nearest" });
+  },
+  list: (d) => { const b = find(d.id); b.list.push({ name: "", level: b.list.at(-1)?.level ?? 3, text: "" }); render(`[data-id="${d.id}"][data-li="${b.list.length - 1}"][data-f=name]`); },
+  unlist: (d) => { snap(); find(d.id).list.splice(+d.i, 1); render(); toast("Removed", true); },
+  kind: (d) => { S.kind = d.k; render(`[data-k="${d.k}"]`); },
+  slot: (d) => { S.slot = +d.l; $("#try").innerHTML = tryOut(); $(`[data-l="${d.l}"]`).focus(); },
+  roll: (d) => { const x = parseDice(d.dice), r = Array.from({ length: x.count }, () => 1 + Math.floor(Math.random() * x.sides)); S.rolled = { id: S.sel, what: d.what, total: r.reduce((a, b) => a + b, x.bonus), detail: `${r.join(" + ")}${x.bonus ? ` ${x.bonus < 0 ? "−" : "+"} ${Math.abs(x.bonus)}` : ""}` }; $("#try").innerHTML = tryOut(); $(`[data-dice="${CSS.escape(d.dice)}"]`)?.focus(); },
+  table: (d, el) => { const sides = +el.textContent.slice(1), r = 1 + Math.floor(Math.random() * sides); for (const tr of el.closest("table").querySelectorAll("tbody tr")) { const [a, z] = tr.cells[0].textContent.split(/[-–]/).map(Number); tr.classList.toggle("hit", r >= a && r <= (z || a)); } toast(`Rolled ${r} on a d${sides}`); },
+  line: (d) => toLine(starts.get(d.id) ?? 0),
+  toline: (d) => toLine(+d.line),
+  checks: () => { const c = checks(book()); dialog(`<h2 style="font-size:16px;margin-bottom:8px">${c.length ? "Worth a look before you play" : "Nothing to check"}</h2>${c.map((x) => `<button class="pick" data-act="fix" data-id="${x.id}"><b>${esc(x.name)}</b>${esc(x.text)}</button>`).join("") || '<p class="soft">Every entry has a name and a description, and all the dice can be rolled.</p>'}`); },
+  fix: (d) => { $("#dlg").close(); S.read = false; if (S.variant === "B") { render(); return toLine(starts.get(d.id) ?? 0); } S.kind = S.find = ""; S.chapter = home(d.id).id; ACT.go(d); },
+  close: () => $("#dlg").close(),
+  data: () => { const b = book(), no = ["rule", "species", "subclass", "creature"].map((k) => [KINDS[k].many, all(b).filter((x) => x.kind === k).length]).filter(([, c]) => c); dialog(`<h2 style="font-size:16px">What the app would get from ${esc(b.name || "this book")}</h2><p style="margin:8px 0">This is the shape Books already uses, so these would show up in the rules lookup as they are.</p><p style="margin:8px 0"><b>No place in the app yet:</b> ${no.map(([t, c]) => `${t.toLowerCase()} (${c})`).join(", ") || "nothing"}, the chapters and their writing, and a feat's number bonuses.</p><pre>${esc(JSON.stringify(forApp(b), null, 1))}</pre>`); },
+  savefile: () => { const b = book(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(b, null, 1)], { type: "application/json" })); a.download = `${(b.name || "book").replace(/[^\w -]/g, "")}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast("Saved to your downloads"); },
+  openfile: () => $("#file").click(),
+  prev: () => step(-1), next: () => step(1),
+};
+const step = (d) => { const k = Object.keys(VARIANTS); variant(k[(k.indexOf(S.variant) + d + k.length) % k.length]); };
+
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-fmt]");
+  if (f) return format(f.closest(".block, .src").querySelector("textarea"), f.dataset.fmt);
+  const el = e.target.closest("[data-act]");
+  if (el) return ACT[el.dataset.act](el.dataset, el);
+  // A click beside the page's blocks puts the writing down.
+  if (S.variant === "A" && S.sel && e.target.closest(".desk") && !e.target.closest(".block, input")) ACT.sel({});
+});
+document.addEventListener("mousedown", (e) => { if (e.target.closest("[data-fmt]")) e.preventDefault(); });
+document.addEventListener("input", (e) => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "src") { readSource(t.value); $("#preview").innerHTML = preview(); $("#wrong").innerHTML = wrongs(); $("#checks").textContent = checkText(); return; }
+  if (t.id === "find") { S.find = t.value; $("#picks").innerHTML = picks(); return; }
+  if (t.id === "lvl") { S.level = +t.value; $("#try").innerHTML = tryOut(); $("#lvl").focus(); return; }
+  if ("title" in d) { chap().title = t.value; return refresh(); }
+  if (d.b) { book()[d.b] = t.value; $("#app").setAttribute("style", colors(book())); for (const p of $$(".paper")) p.className = p.className.replace(/plain|parchment|night/, book().paper); return refresh(); }
+  if (d.f) {
+    const b = find(d.id), to = d.li === undefined ? b : b.list[d.li];
+    if ("page" in d && t.value === "/") { const l = home(b.id).blocks, i = l.indexOf(b); t.value = b.text = ""; return menu(t, i + 1); }
+    to[d.f] = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) || 0 : t.value;
+    refresh();
+  }
+});
+document.addEventListener("change", async (e) => {
+  const t = e.target, d = t.dataset;
+  if (d.copy && t.value !== "") { snap(); const b = find(d.copy), l = home(b.id).blocks; l[l.indexOf(b)] = { ...make(b.kind, FREE[b.kind][t.value]), id: b.id }; render(`[data-id="${b.id}"][data-f=name]`); }
+  if (d.move) { snap(); const b = find(d.move), l = home(b.id).blocks; l.splice(l.indexOf(b), 1); const to = book().chapters.find((c) => c.id === t.value); to.blocks.push(b); S.chapter = to.id; render(); toast(`Moved to ${to.title || "the untitled chapter"}`, true); }
+  if (t.id === "file" && t.files[0]) { const f = t.files[0]; try { const g = JSON.parse(await f.text()); if (!Array.isArray(g?.chapters)) throw 0; const b = makeBook(g); books.push(b); ACT.open({ id: b.id }); } catch { toast(`${f.name} isn't a book saved from here.`); } t.value = ""; }
+});
+document.addEventListener("keydown", (e) => {
+  const t = e.target, typing = t.matches("input,textarea,select");
+  if (t.matches('[role=button]') && (e.key === "Enter" || e.key === " ") ) { e.preventDefault(); t.click(); return; }
+  if (e.key === "Escape" && t.matches("[data-page]")) ACT.sel({});
+  const m = t.closest("#menu");
+  if (m && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...m.children]; l[(l.indexOf(t) + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); return; }
+  if (!typing && !m && !$("#dlg").open && !e.ctrlKey && !e.altKey && !e.metaKey) { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }
+});
+
+// The sheet's own frame (src/modules/characters/frames.ts), with soft corners.
+const art = (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">${["", "translate(96) scale(-1 1)", "translate(0 96) scale(1 -1)", "translate(96 96) scale(-1)"].map((t) => `<g transform="${t}">${c}</g>`).join("")}</svg>`)}")`;
+const EDGE = "M3 48V21L7 17Q7 7 17 7L21 3H48";
+document.documentElement.style.setProperty("--lines", art(`<path d="${EDGE}" fill="none" stroke="#000" stroke-width="3"/><path d="M8 48V25Q10 10 25 8H48M1 30V13L13 1H30" fill="none" stroke="#000" stroke-opacity=".5"/>`));
+document.documentElement.style.setProperty("--fill", art(`<path d="${EDGE}V49H3Z"/>`));
+const want = new URLSearchParams(location.search).get("variant")?.toUpperCase();
+if (want && Object.hasOwn(VARIANTS, want)) { S.variant = want; S.view = "book"; }
+render();
+</script></body></html>

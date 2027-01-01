@@ -3,9 +3,10 @@
 import { ABILITIES, abilityMod, featNumber, hasFeat, profBonus } from "./rules";
 import srd from "./srd.json";
 import { newId } from "./starters";
-import type { Ability, Attack, Caster, Character, Feature, Resource, Spell } from "./types";
+import type { Ability, Attack, Caster, Character, FeatNumbers, Feature, Resource, Spell } from "./types";
 
 export interface Level { name: string; level: number; text: string }
+export interface Subclass { name: string; features: Level[] }
 /** One of the sets of starting equipment to choose from. */
 export interface Kit { label: string; items: { name: string; qty: number }[]; gold: number }
 export interface Weapon { name: string; dice: string; type: string; simple: boolean; range: string; ranged: boolean; properties: string[]; text: string }
@@ -16,7 +17,8 @@ export interface Library {
   /** `dex` is the most Dexterity adds. A shield's `ac` is added to the rest. */
   armor: { name: string; kind: string; ac: number; dex: number }[];
   gear: { name: string; kind: string; text: string }[];
-  feats: { name: string; kind: string; text: string }[];
+  /** `numbers`: the bonuses of a homebrew one. */
+  feats: { name: string; kind: string; text: string; numbers?: FeatNumbers }[];
   species: { name: string; speed: number; traits: { name: string; text: string }[] }[];
   backgrounds: { name: string; abilities: Ability[]; skills: string[]; tools: string; feat: string; kits: Kit[] }[];
   classes: {
@@ -26,7 +28,7 @@ export interface Library {
     /** How many of each by level, from level 1. Empty for a class without them. */
     cantrips: number[]; prepared: number[];
     features: Level[];
-    subclasses: { name: string; features: Level[] }[];
+    subclasses: Subclass[];
   }[];
 }
 
@@ -104,7 +106,7 @@ const usesOf = (c: Character, name: string): Use[] =>
 
 // ---- filling in
 
-/** What's picked to fill a sheet in from. Each is a name, or empty for none; a kit is its letter. */
+/** What's picked to fill a sheet in from. Each is a name, or empty for none; a kit is its letter. A subclass can be the player's own. */
 export interface Picks { species: string; className: string; subclass: string; background: string; classKit: string; backgroundKit: string; hitPoints: boolean }
 
 /** What a sheet already says, as picks. A new sheet also gets its first kit and hit points. */
@@ -113,7 +115,8 @@ export function picksFrom(c: Character, isNew: boolean): Picks {
   return {
     species: named(library.species, c.species)?.name ?? "",
     className: cls?.name ?? "",
-    subclass: cls?.subclasses.find((s) => c.className.includes(s.name))?.name ?? "",
+    // What's in the brackets fill() puts it in, as it can be the player's own.
+    subclass: (cls && /^\s*\((.+)\)\s*$/.exec(c.className.slice(cls.name.length))?.[1].trim()) ?? cls?.subclasses.find((s) => c.className.includes(s.name))?.name ?? "",
     background: backgroundNamed(c.background)?.name ?? "",
     classKit: isNew ? "A" : "", backgroundKit: isNew ? "A" : "", hitPoints: isNew,
   };
@@ -141,11 +144,12 @@ function join(text: string, more: string) {
 
 /**
  * Fills the sheet in from what's picked, at its level and with its ability scores. Entries are added or brought up to
- * date by name and none are removed, so it can be done again after gaining a level.
+ * date by name and none are removed, so it can be done again after gaining a level. `own` are homebrew subclasses of the
+ * class, which go before the free rules' of the same name.
  */
-export function fill(c: Character, p: Picks) {
+export function fill(c: Character, p: Picks, own: Subclass[] = []) {
   const cls = classNamed(p.className);
-  const sub = c.level >= SUBCLASS_LEVEL ? cls?.subclasses.find((s) => s.name === p.subclass) : undefined;
+  const sub = c.level >= SUBCLASS_LEVEL ? cls && named([...own, ...cls.subclasses], p.subclass) : undefined;
   const folk = named(library.species, p.species);
   const past = backgroundNamed(p.background);
 
@@ -166,7 +170,7 @@ export function fill(c: Character, p: Picks) {
   };
 
   if (cls) {
-    c.className = sub ? `${cls.name} (${sub.name})` : cls.name;
+    c.className = p.subclass && c.level >= SUBCLASS_LEVEL ? `${cls.name} (${p.subclass})` : cls.name;
     c.hitDie = cls.hitDie;
     c.saveProf = ABILITIES.filter((a) => cls.saves.includes(a));
     c.caster = cls.caster;

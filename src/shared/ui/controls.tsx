@@ -1,7 +1,9 @@
 // Buttons and form fields with Tri-Team's look.
 
-import { For, Show, createUniqueId, splitProps, type JSX, type ParentProps } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, createUniqueId, onCleanup, onMount, splitProps, type JSX, type ParentProps } from "solid-js";
 import { Modal } from "./Modal";
+import Check from "lucide-solid/icons/check";
+import ChevronDown from "lucide-solid/icons/chevron-down";
 import X from "lucide-solid/icons/x";
 import { Glyph, type Icon } from "./icon";
 
@@ -56,13 +58,185 @@ export function Num(props: { value: number; onChange: (n: number) => void; min?:
   );
 }
 
-export function Select(props: { value: string; onChange: (v: string) => void; options: [value: string, label: string, disabled?: boolean][]; id?: string; label?: string; class?: string }) {
+type Option = [value: string, label: string, disabled?: boolean];
+
+/**
+ * A combo box: type to narrow the options down, or open it and pick one. With `free`, what's typed can be something that
+ * isn't listed, and is handed over as it is when it's finished (Enter, or leaving the field).
+ */
+export function Select(props: { value: string; onChange: (v: string) => void; options: Option[]; id?: string; label?: string; class?: string; free?: boolean; placeholder?: string }) {
+  const listId = createUniqueId();
+  let box!: HTMLDivElement, input!: HTMLInputElement;
+  const [open, setOpen] = createSignal(false);
+  /** What's being typed, until it's finished. */
+  const [typed, setTyped] = createSignal<string>();
+  /** The value of the option the keyboard is on. */
+  const [active, setActive] = createSignal<string>();
+  const shown = () => props.options.find(([v]) => v === props.value)?.[1] ?? (props.free ? props.value : "");
+  const same = (text: string) => props.options.find(([, label, off]) => !off && label.toLowerCase() === text.trim().toLowerCase());
+  const matches = createMemo(() => {
+    const find = typed()?.trim().toLowerCase();
+    return find ? props.options.filter(([, label]) => label.toLowerCase().includes(find)) : props.options;
+  });
+  const optionId = (v: string) => `${listId}-${props.options.findIndex(([x]) => x === v)}`;
+  const isActive = (v: string) => active() === v;
+
+  const show = () => {
+    if (open()) return;
+    setActive(props.options.some(([v]) => v === props.value) ? props.value : undefined);
+    setOpen(true);
+  };
+  const close = () => {
+    setOpen(false);
+    setTyped(undefined);
+  };
+  const pick = (v: string) => {
+    close();
+    if (v !== props.value) props.onChange(v);
+  };
+  /** Takes what was typed, or puts back what was there when it's nothing that can be picked. */
+  const finish = () => {
+    const text = typed();
+    const option = text === undefined ? undefined : same(text);
+    if (option) pick(option[0]);
+    else if (text !== undefined && props.free) pick(text.trim());
+    else close();
+  };
+  const step = (by: 1 | -1) => {
+    const can = matches().filter(([, , off]) => !off);
+    if (!can.length) return;
+    const at = can.findIndex(([v]) => v === active());
+    setActive(can[at < 0 ? (by > 0 ? 0 : can.length - 1) : (at + by + can.length) % can.length][0]);
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (open()) step(e.key === "ArrowDown" ? 1 : -1);
+      else show();
+    } else if (e.key === "Enter") {
+      // Never sends the form it's in, as a <select> doesn't either.
+      e.preventDefault();
+      const on = matches().find(([v, , off]) => !off && v === active());
+      if (!open()) show();
+      else if (on) pick(on[0]);
+      else finish();
+    } else if (e.key === "Escape" && open()) {
+      // Only closes the list, not the window it's in.
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+
+  /** In the top layer, as the windows it's used in would cut it off. */
+  const List = () => {
+    let el!: HTMLDivElement;
+    const place = () => {
+      const r = box.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12;
+      el.style.minWidth = `${r.width}px`;
+      el.style.maxWidth = `${Math.min(innerWidth - 16, Math.max(r.width, 320))}px`;
+      const up = below < Math.min(el.scrollHeight, 288) && above > below;
+      el.style.maxHeight = `${Math.max(64, Math.min(288, up ? above : below))}px`;
+      el.style.left = `${Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8))}px`;
+      el.style.top = up ? "auto" : `${r.bottom + 4}px`;
+      el.style.bottom = up ? `${innerHeight - r.top + 4}px` : "auto";
+    };
+    const scrolled = (e: Event) => e.target !== el && place();
+    onMount(() => {
+      el.showPopover();
+      addEventListener("scroll", scrolled, true);
+      addEventListener("resize", place);
+    });
+    onCleanup(() => {
+      removeEventListener("scroll", scrolled, true);
+      removeEventListener("resize", place);
+    });
+    createEffect(() => {
+      matches();
+      const on = active();
+      if (!el.isConnected) return;
+      place();
+      if (on !== undefined) document.getElementById(optionId(on))?.scrollIntoView({ block: "nearest" });
+    });
+    return (
+      <div
+        ref={el}
+        id={listId}
+        popover="manual"
+        role="listbox"
+        aria-label={props.label ?? "Options"}
+        class="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-md border bg-popover p-1 text-sm font-normal text-popover-foreground shadow-lg"
+        // Typing goes on in the field, and a label around it doesn't open it again.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => e.preventDefault()}
+      >
+        <For each={matches()} fallback={<p class="px-2 py-1.5 text-muted-foreground">{props.free ? "Not listed. It's kept as you wrote it." : "Nothing matches."}</p>}>
+          {([v, label, off]) => (
+            <div
+              id={optionId(v)}
+              role="option"
+              aria-selected={v === props.value}
+              aria-disabled={off}
+              class={`flex items-start gap-2 rounded-sm px-2 py-1.5 ${off ? "opacity-50" : "cursor-pointer"} ${isActive(v) ? "bg-accent text-accent-foreground" : ""}`}
+              onPointerMove={() => !off && setActive(v)}
+              onClick={() => !off && pick(v)}
+            >
+              <span class="min-w-0 flex-1">{label}</span>
+              <Check class={`mt-0.5 size-4 shrink-0 ${v === props.value ? "" : "invisible"}`} />
+            </div>
+          )}
+        </For>
+      </div>
+    );
+  };
+
   return (
-    <select id={props.id} aria-label={props.label} class={`${FIELD} [&>option]:bg-popover ${props.class ?? ""}`} onChange={(e) => props.onChange(e.currentTarget.value)}>
-      <For each={props.options}>
-        {([value, label, disabled]) => <option value={value} disabled={disabled} selected={value === props.value}>{label}</option>}
-      </For>
-    </select>
+    <div ref={box} class={`${FIELD} flex items-center gap-1 pr-2! has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-ring ${props.class ?? ""}`}>
+      <input
+        ref={input}
+        type="text"
+        id={props.id}
+        role="combobox"
+        aria-label={props.label}
+        aria-autocomplete="list"
+        aria-expanded={open()}
+        aria-controls={open() ? listId : undefined}
+        aria-activedescendant={open() && matches().some(([v]) => isActive(v)) ? optionId(active()!) : undefined}
+        autocomplete="off"
+        spellcheck={false}
+        maxLength={props.free ? 80 : undefined}
+        placeholder={props.placeholder}
+        class="h-full w-full min-w-0 flex-1 bg-transparent text-ellipsis outline-none! placeholder:text-muted-foreground"
+        value={typed() ?? shown()}
+        onInput={(e) => {
+          const text = e.currentTarget.value;
+          show();
+          setTyped(text);
+          // Something of your own isn't swapped for an option that only looks like it.
+          setActive((props.free ? same(text) : same(text) ?? (text.trim() ? matches().find(([, , off]) => !off) : undefined))?.[0]);
+        }}
+        onClick={() => {
+          if (open()) return;
+          show();
+          input.select();
+        }}
+        on:keydown={key}
+        onBlur={finish}
+      />
+      <ChevronDown
+        class="size-4 shrink-0 cursor-pointer text-muted-foreground"
+        onMouseDown={(e: MouseEvent) => {
+          e.preventDefault();
+          if (open()) return finish();
+          input.focus();
+          input.select();
+          show();
+        }}
+        onClick={(e: MouseEvent) => e.preventDefault()}
+      />
+      <Show when={open()}><List /></Show>
+    </div>
   );
 }
 

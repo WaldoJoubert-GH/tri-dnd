@@ -70,7 +70,7 @@ export function BooksPanel(props: { onClose: () => void }) {
                 <li class="flex items-center gap-3 py-2">
                   <div class="min-w-0 flex-1">
                     <p class="truncate font-medium">{b.name}</p>
-                    <p class="text-xs text-muted-foreground">{[entries(count(b)), b.licence].filter(Boolean).join(", ")}</p>
+                    <p class="text-xs text-muted-foreground">{[entries(count(b)), b.own && "homebrew", b.licence].filter(Boolean).join(", ")}</p>
                   </div>
                   <Show when={!b.licence} fallback={<span class="text-muted-foreground">{b.edition} rules</span>}>
                     <Select class="w-32!" label={`Edition of ${b.name}`} value={b.edition} options={[["2014", "2014 rules"], ["2024", "2024 rules"]]} onChange={(v) => void attempt(() => saveBook({ ...b, edition: v as Edition }))} />
@@ -122,7 +122,7 @@ export function BooksPanel(props: { onClose: () => void }) {
         </section>
       </div>
       <Show when={removing()} keyed>
-        {(b) => <Confirm title={`Remove ${b.name}?`} text="Characters keep what they already have from it." action="Remove" icon={Trash} onConfirm={() => void attempt(() => removeBook(b.key))} onClose={() => setRemoving(null)} />}
+        {(b) => <Confirm title={`Remove ${b.name}?`} text={b.own ? "Everything you wrote in it is deleted. Characters keep what they already have from it." : "Characters keep what they already have from it."} action="Remove" icon={Trash} onConfirm={() => void attempt(() => removeBook(b.key))} onClose={() => setRemoving(null)} />}
       </Show>
     </Window>
   );

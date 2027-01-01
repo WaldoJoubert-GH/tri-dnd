@@ -34,6 +34,15 @@ test("filling in again after gaining levels adds what's new and repeats nothing"
   expect(picksFrom(c, false)).toMatchObject({ className: "Fighter", subclass: "Champion", classKit: "", hitPoints: false });
 });
 
+test("a subclass of your own is kept when filling in again", () => {
+  const c = made(3, {}, { className: "Ranger", subclass: "Wreckwarden" });
+  expect(c.className).toBe("Ranger (Wreckwarden)");
+  c.level = 7;
+  fill(c, picksFrom(c, false));
+  expect(c.className).toBe("Ranger (Wreckwarden)");
+  expect(c.features.map((f) => f.name)).toContain("Extra Attack");
+});
+
 test("only a resistance to a named damage type becomes a defense", () => {
   const defenses = Object.fromEntries(library.species.map((s) => [s.name, made(5, {}, { species: s.name }).defenses]).filter(([, d]) => d.length));
   expect(defenses).toEqual({ Dwarf: ["Resistant to poison"] });

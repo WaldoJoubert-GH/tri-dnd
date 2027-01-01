@@ -1,11 +1,13 @@
-// Books beside the free rules: ones downloaded from Open5e, and the player's own Aurora files. They're kept in the
-// database (src-tauri/src/books.rs) and only looked things up in; filling a sheet in goes by the free rules alone.
+// Books beside the free rules: ones downloaded from Open5e, the player's own Aurora files, and the homebrew they write
+// (../homebrew). They're kept in the database (src-tauri/src/books.rs) and only looked things up in; filling a sheet in
+// goes by the free rules, and the subclasses in homebrew.
 
 import { createSignal } from "solid-js";
 import { invoke } from "@tauri-apps/api/core";
 import { readAurora, type Read } from "./aurora";
 import { library, type Library } from "./library";
 import * as open5e from "./open5e";
+import type { Own } from "../homebrew/model";
 
 export type Entries = Pick<Library, "spells" | "weapons" | "gear" | "feats">;
 export type Edition = "2024" | "2014";
@@ -15,10 +17,14 @@ export interface Book extends Entries {
   edition: Edition;
   /** Its licence, for one from Open5e. */
   licence: string;
+  /** House rules, traits and subclass features of a homebrew book. `from` is what they're listed under. */
+  features?: { name: string; text: string; from: string; note: string }[];
+  /** What a homebrew book was made from. */
+  own?: Own;
 }
 
 const KINDS = ["spells", "weapons", "gear", "feats"] as const;
-export const count = (b: Entries) => KINDS.reduce((n, k) => n + b[k].length, 0);
+export const count = (b: Entries & Pick<Book, "features">) => KINDS.reduce((n, k) => n + b[k].length, b.features?.length ?? 0);
 
 export const FREE = "srd";
 export const freeRules: Book = { key: FREE, name: "2024 free rules", edition: "2024", licence: "CC BY 4.0", spells: library.spells, weapons: library.weapons, gear: library.gear, feats: library.feats };

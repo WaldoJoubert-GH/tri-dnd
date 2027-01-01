@@ -6,31 +6,13 @@ import Download from "lucide-solid/icons/download";
 import FileText from "lucide-solid/icons/file-text";
 import { Button, Window } from "../../shared/ui/controls";
 import { attempt, toast } from "../../shared/ui/toast";
-import * as api from "./api";
 import { tokenUrl } from "./media";
-import "./pdf.css";
 import { drawPages, type PdfOptions } from "./PdfPages";
+import { printPages } from "./print";
 import { useSheet } from "./sheet";
 import type { Character } from "./types";
 
 const OPTIONS: [keyof PdfOptions, string][] = [["full", "Full rules text"], ["current", "Current hit points and slots"], ["notes", "Include notes"]];
-
-/** Prints copies of the pages: styles.css and pdf.css leave only those on paper. */
-async function savePdf(pages: HTMLElement, name: string) {
-  const print = document.createElement("div");
-  print.className = "pdf-print";
-  // The colours, but not the preview's scale.
-  print.style.cssText = pages.style.cssText;
-  print.style.transform = "";
-  print.append(...[...pages.children].map((p) => p.cloneNode(true)));
-  document.body.append(print);
-  try {
-    await Promise.all([...print.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
-    return await api.exportPdf(name);
-  } finally {
-    print.remove();
-  }
-}
 
 export function PdfPanel(props: { onClose: () => void }) {
   const sheet = useSheet();
@@ -60,7 +42,7 @@ export function PdfPanel(props: { onClose: () => void }) {
 
   async function save() {
     setBusy(true);
-    await attempt(async () => (await savePdf(pages, sheet.c.name)) && toast({ text: `${sheet.c.name} saved as a PDF` }));
+    await attempt(async () => (await printPages(pages, sheet.c.name)) && toast({ text: `${sheet.c.name} saved as a PDF` }));
     setBusy(false);
   }
 
