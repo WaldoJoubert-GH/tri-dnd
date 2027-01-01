@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: does rolling real 3D dice feel good enough to replace the plain number rolls,
+     and what should the dice menu and the dice themselves let you change?
+     Real physics: the dice tumble and the face that lands up is the result; nothing is picked beforehand.
+     Needs internet (three.js and Rapier come from a CDN). In memory only: reloading resets it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Dice prototype, tri-dnd</title>
+<script type="importmap">{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+ "rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfc,#0e0f12);--ink:light-dark(#23262d,#d6d8de);--card:light-dark(#fff,#15171c);--soft:light-dark(#626776,#979cab);--line:light-dark(#d9dce3,#2a2e38);--muted:light-dark(#f1f2f5,#232733);
+ --pri:light-dark(#3f63b3,#7aa2f7);--on:light-dark(#fff,#0e0f12);--tint:light-dark(#e8eefb,#1f2a44);--bad:light-dark(#b82843,#f7768e)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter Variable",Inter,system-ui,sans-serif}
+h2,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}h2{font-size:14px;font-weight:600}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.soft{color:var(--soft)}.small{font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.btn:hover{background:var(--muted)}
+.btn.main{background:var(--pri);color:var(--on);border-color:transparent;font-weight:600}.btn.main:hover{filter:brightness(1.1)}
+select,input[type=text]{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 10px}
+.seg{display:flex;padding:2px;border-radius:8px;background:var(--muted)}.seg button{flex:1;min-height:32px;padding:4px 12px;border-radius:6px;color:var(--soft)}
+.seg [aria-pressed=true],.seg [aria-selected=true]{background:var(--card);color:var(--ink);font-weight:600}
+
+#app{display:grid;height:100%;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 328px}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}#stage{flex:1;position:relative;overflow:hidden;background:#1a2130;min-height:0}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#stage canvas.die{cursor:pointer}#stage canvas:active{cursor:grabbing}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#0008)}
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-content:center;align-items:center;height:84px;flex:none;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line);overflow:auto}
+#result .n{grid-row:span 2;min-width:64px;font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#result .t{font-size:16px;font-weight:600;align-self:end;overflow-wrap:anywhere}#result .t+p{align-self:start;color:var(--soft)}#result .wait{grid-column:1/-1}#result s,#log s{opacity:.6}
+#hint{position:absolute;z-index:1;bottom:14px;left:20px;right:20px;text-align:center;pointer-events:none;color:#fffc;text-shadow:0 1px 4px #000c;font-size:13px}
+
+#dock{padding:12px 16px 14px;border-top:1px solid var(--line);background:var(--card);display:grid;gap:12px}
+#dice{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.d{position:relative}.d .add{display:grid;justify-items:center;width:84px;padding:4px 0 6px;border-radius:10px;border:1px solid transparent;font-weight:600}
+.d .add:hover{background:var(--muted)}.d .add:active canvas{scale:.92}.d.on .add{background:var(--tint);border-color:var(--pri)}.d canvas{width:60px;height:60px;display:block}
+.d .c{position:absolute;right:6px;top:5px;min-width:22px;padding:0 6px;border-radius:11px;background:var(--pri);color:var(--on);font-size:13px;line-height:22px;font-weight:700;text-align:center;pointer-events:none}
+.d .less{position:absolute;left:4px;top:3px;width:26px;height:26px;border-radius:50%;background:var(--card);border:1px solid var(--line);line-height:1}.d .less:hover{background:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center}
+#formula{width:190px;font-weight:600;font-variant-numeric:tabular-nums}#formula[aria-invalid=true]{border-color:var(--bad)}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px}.step button{width:34px;min-height:34px;font-size:17px}.step button:hover{background:var(--muted)}.step output{min-width:34px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#roll{min-height:44px;padding:4px 34px;font-size:16px}#err{color:var(--bad);text-align:center}
+#keeps{min-height:36px}#keeps label{display:flex;gap:6px;align-items:center}
+
+aside{grid-row:1/3;grid-column:2;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--card)}
+aside>.seg{margin:12px 16px 0}.pane{flex:1;min-height:0;overflow:auto;padding:16px}.pane section+section{margin-top:22px}.pane h2{margin-bottom:8px}
+.saved{display:grid;grid-template-columns:1fr auto}.saved button{min-height:34px}.item{display:flex;gap:10px;width:100%;padding:6px 8px;border-radius:6px;text-align:left;align-items:baseline}.item:hover{background:var(--muted)}.item b{font-variant-numeric:tabular-nums}
+.saved .x{width:30px;border-radius:6px;color:var(--soft)}.saved .x:hover{background:var(--muted);color:var(--bad)}
+#log .item{display:grid;grid-template-columns:48px minmax(0,1fr);overflow-wrap:anywhere;gap:0 8px;padding:7px 8px}#log .item b{font-size:20px;line-height:1.1;text-align:right;white-space:nowrap;grid-row:span 2}
+#hero{display:block;width:100%;height:210px;border-radius:12px;background:radial-gradient(circle at 50% 38%,light-dark(#eef0f5,#2b303c),light-dark(#cfd4df,#14161b));cursor:grab;touch-action:none}
+#sets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#sets button{display:grid;justify-items:center;gap:4px;padding:6px 2px;border-radius:8px;font-size:12px;line-height:1.2;text-align:center}#sets button:hover{background:var(--muted)}
+#sets i{width:36px;height:36px;border-radius:9px;rotate:8deg;box-shadow:inset 0 1px 1px #fff5,inset 0 -2px 3px #0005,0 1px 3px #0005;display:grid;place-items:center;font:700 15px Georgia,serif}
+.f{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;min-height:38px}.f input[type=range]{width:100%;accent-color:var(--pri)}.f select{width:100%}
+.cols{display:flex;gap:12px}.cols label{flex:1;font-size:12px}.cols input,.f input[type=color]{display:block;width:100%;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+.chk{display:flex;gap:8px;align-items:center;min-height:32px}.chk input{width:16px;height:16px;accent-color:var(--pri);margin:0}
+@media(max-width:860px){#app{grid-template:minmax(340px,62vh) auto auto/minmax(0,1fr);height:auto}#dock{grid-row:2}aside{grid-row:3;grid-column:1;border-left:0;border-top:1px solid var(--line)}.d .add{width:72px}#result .n{font-size:44px}}
+</style></head><body>
+<div id="app">
+ <main><div id="result" aria-live="polite"><p class="soft">No roll yet</p></div><div id="stage"><p id="hint">Loading the dice…</p></div></main>
+ <aside>
+  <div class="seg" role="tablist"><button role="tab" id="tab-rolls" aria-controls="p-rolls">Rolls</button><button role="tab" id="tab-look" aria-controls="p-look">Customize dice</button></div>
+  <div class="pane" id="p-rolls" role="tabpanel" aria-labelledby="tab-rolls">
+   <section><h2>Saved rolls</h2><div id="saved"></div>
+    <form id="save" class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" name="name" aria-label="Name for this roll" placeholder="Name this roll" maxlength="40" style="min-width:0;flex:1"><button class="btn">Save</button></form></section>
+   <section><h2>History</h2><p id="nolog" class="soft">Your rolls show up here.</p><ol id="log"></ol></section>
+  </div>
+  <div class="pane" id="p-look" role="tabpanel" aria-labelledby="tab-look">
+   <section><canvas id="hero" aria-label="Preview of the die. Drag to turn it."></canvas>
+    <div class="f" style="margin-top:8px"><label for="scope">Change</label><select id="scope"></select></div></section>
+   <section><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Sets</h2><button class="btn push" id="random">Surprise me</button></div><div id="sets"></div></section>
+   <section id="knobs"></section>
+   <section><h2>Table</h2><div class="f"><label for="surface">Surface</label><select id="surface"><option value="0">Felt</option><option value="1">Leather</option><option value="2">Wood</option><option value="3">Stone</option></select></div>
+    <div class="f"><label for="tableColor">Color</label><input type="color" id="tableColor"></div>
+    <label class="chk"><input type="checkbox" id="sound" checked> Sound</label>
+    <label class="chk"><input type="checkbox" id="instant"> Skip the tumbling</label></section>
+  </div>
+ </aside>
+ <div id="dock">
+  <div id="dice"></div>
+  <div class="bar" id="keeps"></div>
+  <div class="bar">
+   <input type="text" id="formula" aria-label="Dice to roll" placeholder="2d6+1d8+3" spellcheck="false" autocomplete="off">
+   <div class="step" role="group" aria-label="Modifier"><button id="modless" aria-label="Lower the modifier">−</button><output id="mod">+0</output><button id="modmore" aria-label="Raise the modifier">+</button></div>
+   <div class="seg" role="group" aria-label="d20 roll" id="adv"><button data-m="dis">Disadvantage</button><button data-m="">Normal</button><button data-m="adv">Advantage</button></div>
+   <button class="btn" id="clear">Clear</button><button class="btn main" id="roll" disabled>Roll</button>
+  </div>
+  <p id="err" role="alert" class="small" hidden></p>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import RAPIER from "rapier";
+
+const $ = (id) => document.getElementById(id);
+const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
+const signed = (n) => (n < 0 ? "−" : "+") + Math.abs(n);
+/** Random from the system's source, 0 up to 1. */
+const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+const between = (a, b) => a + rnd() * (b - a);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ───────── Shapes: every die is its corners; faces are found from them, then the edges are rounded ───────── */
+const TYPES = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
+const SIZE = { d4: 1.38, d6: 1.3, d8: 1.25, d10: 1.28, d12: 1.3, d20: 1.42, d100: 1.28 };
+function corners(type) {
+  const p = (1 + Math.sqrt(5)) / 2, q = 1 / p, s = [1, -1];
+  if (type === "d4") return [V3(1, 1, 1), V3(1, -1, -1), V3(-1, 1, -1), V3(-1, -1, 1)];
+  if (type === "d6") return s.flatMap((x) => s.flatMap((y) => s.map((z) => V3(x, y, z))));
+  if (type === "d8") return s.flatMap((a) => [V3(a, 0, 0), V3(0, a, 0), V3(0, 0, a)]);
+  if (type === "d20") return s.flatMap((a) => s.flatMap((b) => [V3(0, a, b * p), V3(a, b * p, 0), V3(b * p, 0, a)]));
+  if (type === "d12") return [...corners("d6"), ...s.flatMap((a) => s.flatMap((b) => [V3(0, a * q, b * p), V3(a * q, b * p, 0), V3(b * p, 0, a * q)]))];
+  const c = Math.cos(Math.PI / 5), H = 1.08, y = H * (1 - c) / (1 + c);
+  return [V3(0, H, 0), V3(0, -H, 0), ...Array.from({ length: 10 }, (_, i) => V3(Math.cos(i * Math.PI / 5), i % 2 ? y : -y, Math.sin(i * Math.PI / 5)))];
+}
+const slerp = (a, b, t) => { const w = a.angleTo(b); return w < 1e-5 ? a.clone() : a.clone().multiplyScalar(Math.sin((1 - t) * w) / Math.sin(w)).addScaledVector(b, Math.sin(t * w) / Math.sin(w)); };
+/** `list` in order around `axis`, counterclockwise from outside. */
+function around(list, axis, at = (x) => x) {
+  const u = V3(axis.y, axis.z, -axis.x).cross(axis).normalize(), v = axis.clone().cross(u);
+  return [...list].sort((a, b) => Math.atan2(at(a).dot(v), at(a).dot(u)) - Math.atan2(at(b).dot(v), at(b).dot(u)));
+}
+const shapes = {};
+function shape(type) {
+  if (shapes[type]) return shapes[type];
+  const verts = corners(type), R = Math.max(...verts.map((v) => v.length()));
+  for (const v of verts) v.multiplyScalar(SIZE[type] / R);
+  const faces = [];
+  for (let i = 0; i < verts.length; i++) for (let j = i + 1; j < verts.length; j++) for (let k = j + 1; k < verts.length; k++) {
+    const n = verts[j].clone().sub(verts[i]).cross(verts[k].clone().sub(verts[i]));
+    if (n.length() < 1e-4) continue;
+    n.normalize(); let d = n.dot(verts[i]); if (d < 0) { n.negate(); d = -d; }
+    if (verts.some((v) => v.dot(n) > d + 1e-4) || faces.some((f) => f.n.dot(n) > 0.999)) continue;
+    const on = verts.map((_, x) => x).filter((x) => verts[x].dot(n) > d - 1e-4);
+    const c = on.reduce((a, x) => a.add(verts[x]), V3(0, 0, 0)).divideScalar(on.length);
+    faces.push({ n, d, c, v: around(on, n, (x) => verts[x].clone().sub(c)) });
+  }
+  // Which way is up for a face's number: to a corner, except on a d6 (an edge) and the d10s (the point).
+  for (const f of faces) {
+    let up = verts[f.v[0]].clone();
+    if (type === "d6") up.add(verts[f.v[1]]).divideScalar(2);
+    if (type === "d10" || type === "d100") up = V3(0, Math.sign(f.n.y) * 9, 0);
+    f.up = up.sub(f.c).projectOnPlane(f.n).normalize(); f.right = f.up.clone().cross(f.n);
+    f.r = Math.max(...f.v.map((x) => verts[x].distanceTo(f.c)));
+    f.inr = Math.min(...f.v.map((x, i) => { const a = verts[x], b = verts[f.v[(i + 1) % f.v.length]]; return new THREE.Line3(a, b).closestPointToPoint(f.c, true, V3()).distanceTo(f.c); }));
+  }
+  number(type, faces, verts);
+  return (shapes[type] = { type, verts, faces });
+}
+/** Gives each face its value. Opposite faces add up as on real dice, and high numbers are spread out evenly. */
+function number(type, faces, verts) {
+  const N = faces.length;
+  if (type === "d4") { faces.forEach((f) => { f.value = 1 + verts.findIndex((_, i) => !f.v.includes(i)); }); return; } // the corner pointing up, read from the face below
+  const pairs = []; const used = new Set();
+  faces.forEach((f, i) => { if (used.has(i)) return; const j = faces.findIndex((g) => g.n.dot(f.n) < -0.999); used.add(i).add(j); pairs.push([i, j]); });
+  const ten = type === "d10" || type === "d100", lo = ten ? 0 : 1, sum = ten ? 9 : N + 1;
+  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let best = null, score = Infinity;
+  for (let t = 0; t < 600; t++) {
+    const order = pairs.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const val = []; order.forEach((p, k) => { const [a, b] = rand() < 0.5 ? pairs[p] : [pairs[p][1], pairs[p][0]]; val[a] = lo + k; val[b] = sum - lo - k; });
+    const s = verts.reduce((acc, _, v) => { const at = faces.flatMap((f, i) => (f.v.includes(v) ? [val[i]] : [])); return acc + (at.reduce((a, b) => a + b, 0) / at.length - sum / 2) ** 2; }, 0);
+    if (s < score) { score = s; best = val; }
+  }
+  faces.forEach((f, i) => { f.value = type === "d100" ? best[i] * 10 : best[i]; });
+}
+const cells = (type) => Math.ceil(Math.sqrt(shape(type).faces.length + 1));
+const SEG = 5, geos = {};
+/** The die with rounded edges: flat faces, strips of cylinder along edges, pieces of sphere at corners. */
+function geometry(type, round) {
+  const key = type + round.toFixed(2); if (geos[key]) return geos[key];
+  const { verts, faces } = shape(type), d = faces[0].d, r = d * round, grid = cells(type);
+  const inner = verts.map((v) => v.clone().multiplyScalar((d - r) / d));
+  const P = [], N = [], U = [], blank = [0.5 / grid, 1 - 0.5 / grid]; // cell 0 is empty
+  const tri = (a, b, c) => { // each: [corner, normal, uv]
+    const pt = ([o, n]) => o.clone().addScaledVector(n, r), A = pt(a), B = pt(b), C = pt(c);
+    const g = B.clone().sub(A).cross(C.clone().sub(A)); if (g.lengthSq() < 1e-14) return;
+    const list = g.dot(a[1]) > 0 ? [[A, a], [B, b], [C, c]] : [[A, a], [C, c], [B, b]];
+    for (const [p, x] of list) { P.push(p.x, p.y, p.z); N.push(x[1].x, x[1].y, x[1].z); U.push(...(x[2] ?? blank)); }
+  };
+  faces.forEach((f, fi) => {
+    const cell = fi + 1, cx = cell % grid, cy = Math.floor(cell / grid);
+    const at = (i) => { const o = inner[i], p = o.clone().sub(f.c); return [o, f.n, [(cx + 0.5 + p.dot(f.right) / f.r / 2.1) / grid, 1 - (cy + 0.5 - p.dot(f.up) / f.r / 2.1) / grid]]; };
+    for (let i = 1; i < f.v.length - 1; i++) tri(at(f.v[0]), at(f.v[i]), at(f.v[i + 1]));
+    f.v.forEach((a, i) => {
+      const b = f.v[(i + 1) % f.v.length], g = faces.findIndex((x) => x !== f && x.v.includes(a) && x.v.includes(b)); if (g < fi) return;
+      for (let k = 0; k < SEG; k++) { const m = slerp(f.n, faces[g].n, k / SEG), n = slerp(f.n, faces[g].n, (k + 1) / SEG); tri([inner[a], m], [inner[b], m], [inner[b], n]); tri([inner[a], m], [inner[b], n], [inner[a], n]); }
+    });
+  });
+  verts.forEach((v, vi) => {
+    const o = inner[vi], axis = v.clone().normalize(), ring = around(faces.filter((f) => f.v.includes(vi)).map((f) => f.n), axis);
+    ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length];
+      const dir = (j, k) => [o, axis.clone().lerp(slerp(a, b, k / SEG), j / SEG).normalize()];
+      for (let j = 0; j < SEG; j++) for (let k = 0; k < SEG; k++) { tri(dir(j, k), dir(j + 1, k), dir(j + 1, k + 1)); tri(dir(j, k), dir(j + 1, k + 1), dir(j, k + 1)); }
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+  return (geos[key] = Object.assign(g, { hull: new Float32Array(inner.flatMap((v) => [v.x, v.y, v.z])), r }));
+}
+
+/* ───────── The numbers, drawn on one sheet per die ───────── */
+const FONTS = { Classic: '600 1em "Palatino Linotype",Palatino,Georgia,serif', Clean: '600 1em Inter,"Segoe UI",system-ui,sans-serif', Heavy: '400 1em Impact,"Arial Black",sans-serif', Typewriter: '700 1em "Courier New",monospace', Handwritten: '700 1em "Segoe Print","Comic Sans MS",cursive' };
+const SYMBOLS = { "The number": "", Star: "★", Crown: "♛", Swords: "⚔\uFE0E", Skull: "☠\uFE0E", Sun: "☀\uFE0E", Heart: "♥" };
+const sheets = {};
+function numbers(type, s) {
+  const key = [type, s.font, s.size, s.symbol, type === "d6" && s.pips].join(); if (sheets[key]) return sheets[key];
+  const { faces, verts } = shape(type), grid = cells(type), W = 1280, cell = W / grid, c = h("canvas", { width: W, height: W }), x = c.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, W); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+  const top = Math.max(...faces.map((f) => f.value));
+  const write = (text, value, px) => {
+    const sym = value === top && type !== "d4" && type !== "d100" ? SYMBOLS[s.symbol] : ""; text = sym || text;
+    x.font = sym ? `${px}px "Segoe UI Symbol","Noto Sans Symbols 2",sans-serif` : FONTS[s.font].replace("1em", px + "px");
+    const m = x.measureText(text), y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; x.fillText(text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y);
+    if (!sym && /^[69]$/.test(text) && faces.length > 8) x.fillRect(-px * 0.24, y + px * 0.1, px * 0.48, px * 0.075);
+  };
+  faces.forEach((f, i) => {
+    const u = cell / f.r / 2.1; // pixels per unit
+    x.save(); x.translate(((i + 1) % grid + 0.5) * cell, (Math.floor((i + 1) / grid) + 0.5) * cell);
+    if (type === "d4") f.v.forEach((v) => { const p = verts[v].clone().sub(f.c), a = Math.atan2(p.dot(f.right), p.dot(f.up)); x.save(); x.rotate(a); x.translate(0, -f.r * u * 0.44); write(String(v + 1), 0, f.inr * u * 0.72 * s.size); x.restore(); });
+    else if (type === "d6" && s.pips) { const q = f.inr * u * 0.52, r = f.inr * u * 0.17 * s.size, n = f.value, at = [];
+      if (n % 2) at.push([0, 0]); if (n > 1) at.push([-1, -1], [1, 1]); if (n > 3) at.push([1, -1], [-1, 1]); if (n === 6) at.push([-1, 0], [1, 0]);
+      for (const [a, b] of at) { x.beginPath(); x.arc(a * q, b * q, r, 0, 7); x.fill(); } }
+    else { const k = { d6: 1.25, d8: 1.15, d10: 1.1, d12: 1.05, d20: 1.02, d100: 0.86 }[type]; write(type === "d100" ? String(f.value).padStart(2, "0") : String(f.value), f.value, f.inr * u * k * s.size); }
+    x.restore();
+  });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return (sheets[key] = t);
+}
+
+/* ───────── What a die is made of ───────── */
+const NOISE = `
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s/.94;}`;
+const PATTERNS = ["Plain", "Marble", "Swirl", "Speckled", "Nebula", "Two-tone"], FINISHES = ["Glossy", "Matte", "Metal", "Gem", "Pearl"];
+function dieMaterial() {
+  const m = new THREE.MeshPhysicalMaterial(), u = m.userData.u = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uInk: { value: new THREE.Color() }, uPat: { value: 0 }, uScale: { value: 1 }, uDepth: { value: 0 }, uGlit: { value: 0 }, uGem: { value: 0 }, uInkMetal: { value: 0 }, uDim: { value: 0 }, uGlow: { value: 0 }, uSeed: { value: 0 } };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 vO,vON,vOV,vOU;\nvoid main() {\n mat4 inv=inverse(modelMatrix);vO=position;vON=normal;vOV=(inv*vec4(cameraPosition,1.)).xyz-position;vOU=(inv*vec4(0.,1.,0.,0.)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("void main() {", `varying vec3 vO,vON,vOV,vOU;uniform vec3 uA,uB,uInk;uniform int uPat;uniform float uScale,uDepth,uGlit,uGem,uInkMetal,uDim,uGlow,uSeed;${NOISE}
+float pat(vec3 p){vec3 q=p*uScale+uSeed;
+ if(uPat==1){float v=abs(sin(q.x*1.6+q.y*1.1+fbm(q*1.5)*8.));return pow(1.-v,2.5);}
+ if(uPat==2){vec3 w=vec3(fbm(q*.9),fbm(q*.9+5.2),fbm(q*.9+9.7))*2.6;return smoothstep(.36,.62,fbm(q*.8+w));}
+ if(uPat==3){return smoothstep(.66,.72,vn(q*6.))+.6*smoothstep(.7,.76,vn(q*11.+3.));}
+ if(uPat==4){float n=fbm(q*1.3+fbm(q*1.1)*1.8);return pow(smoothstep(.38,.8,n),1.4)*1.3;}
+ if(uPat==5){return smoothstep(-.06,.06,p.x*.5+p.y*.8+p.z*.3+(fbm(q*1.6)-.5)*.7);}
+ return 0.;}
+void main() {`)
+      .replace("#include <map_fragment>", `
+ float ink=smoothstep(.35,.65,texture2D(bumpMap,vBumpMapUv).r);
+ vec3 oN=normalize(vON),oV=normalize(vOV),in_=refract(-oV,oN,.66);
+ float soft=texture2D(bumpMap,vBumpMapUv,3.).r;
+ float t=pat(vO);
+ if(uDepth>0.){float s=0.,w=0.,a=1.;for(int i=0;i<7;i++){s+=a*pat(vO+in_*float(i)*.17);w+=a;a*=.5+.42*uDepth;}t=mix(t,s/w*1.15,min(1.,uDepth*2.));}
+ vec3 body=mix(uA,uB,clamp(t,0.,1.));
+ vec3 glowIn=vec3(0.);
+ if(uGem>0.){float th=max(0.,-2.*dot(vO,in_));vec3 e=normalize(vO+in_*th);float l=pow(max(0.,dot(e,-normalize(vOU))*.5+.5),3.);float fac=vn(e*4.+uSeed);glowIn=body*(l*.75+fac*.25)*.8;body*=.45+.3*fac;}
+ float glit=0.;
+ if(uGlit>0.){for(int k=0;k<3;k++){vec3 g=(vO+in_*float(k)*.22)*17.+float(k)*9.;vec3 id=floor(g);float a=h31(id);float r=length(fract(g)-.5);if(a>1.-uGlit*.3){vec3 rn=normalize(vec3(h31(id+1.3),h31(id+4.7),h31(id+8.1))-.5);glit+=smoothstep(.45,.1,r)*(.12+2.2*pow(abs(dot(rn,oV)),14.))/(1.+float(k));}}}
+ diffuseColor.rgb=mix(body*(1.-.55*soft),uInk*(.62+.38*smoothstep(.3,.85,soft)),ink);
+ diffuseColor.rgb*=1.-uDim*.72;`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,mix(.5,.25,uInkMetal),ink);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n metalnessFactor=mix(metalnessFactor,uInkMetal,ink);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance+=((glowIn+mix(uB,vec3(1.),.5)*glit)*(1.-ink)+uInk*ink*uGlow*2.2+mix(uA,uB,.5)*uGlow*.25)*(1.-uDim*.8);");
+  };
+  return m;
+}
+function dress(m, type, s) {
+  const u = m.userData.u, f = s.finish;
+  u.uA.value.set(s.a); u.uB.value.set(s.b); u.uInk.value.set(s.ink); u.uPat.value = PATTERNS.indexOf(s.pattern); u.uScale.value = s.scale; u.uDepth.value = f === "Metal" || f === "Matte" ? 0 : s.depth; u.uGlit.value = s.glitter; u.uGem.value = f === "Gem" ? 1 : 0; u.uInkMetal.value = s.inkMetal ? 1 : 0;
+  m.bumpMap = numbers(type, s); m.bumpScale = 0; // only carries the sheet; the engraving is shaded by hand, which stays smooth
+ 
+  m.roughness = { Glossy: 0.3, Matte: 0.72, Metal: 0.27, Gem: 0.08, Pearl: 0.3 }[f]; m.metalness = f === "Metal" ? 1 : 0;
+  m.clearcoat = { Glossy: 0.6, Matte: 0, Metal: 0, Gem: 0.8, Pearl: 0.7 }[f]; m.clearcoatRoughness = 0.06; m.iridescence = f === "Pearl" ? 1 : 0; m.iridescenceIOR = 1.7; m.iridescenceThicknessRange = [150, 420]; m.envMapIntensity = f === "Metal" ? 2 : 0.75; // used on the table, where the die has its own envMap
+}
+const base = { a: "#d9541e", b: "#3a1030", ink: "#fff1d6", pattern: "Swirl", finish: "Glossy", scale: 1, depth: 0.35, glitter: 0, round: 0.1, font: "Classic", size: 1, symbol: "The number", pips: false, inkMetal: false };
+const SETS = {
+  Ember: {}, Glacier: { a: "#d3eef6", b: "#1f78ac", ink: "#0b2942", pattern: "Marble", depth: 0.7 },
+  Nebula: { a: "#140f3d", b: "#d04fd8", ink: "#f8ecff", pattern: "Nebula", depth: 0.8, glitter: 0.5 }, Ivory: { a: "#efe4cc", b: "#b08d5b", ink: "#3b1f14", pattern: "Marble", finish: "Matte", scale: 0.7, round: 0.18 },
+  Brass: { a: "#c9973f", b: "#8a5a20", ink: "#1c1206", pattern: "Plain", finish: "Metal", round: 0.07 }, Gunmetal: { a: "#4a5160", b: "#20242c", ink: "#7fd6ff", pattern: "Plain", finish: "Metal", font: "Clean", round: 0.05 },
+  Emerald: { a: "#0a9a5c", b: "#06503a", ink: "#ffe2a0", pattern: "Swirl", finish: "Gem", inkMetal: true, round: 0.05 }, Pebble: { a: "#7f8a84", b: "#2f3834", ink: "#ffffff", pattern: "Speckled", finish: "Matte", round: 0.26, font: "Heavy" },
+};
+for (const k in SETS) SETS[k] = { ...base, ...SETS[k] };
+const style = Object.fromEntries(TYPES.map((t) => [t, { ...SETS.Ember }]));
+let scope = "all";
+
+/* ───────── The table ───────── */
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = $("stage"), gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
+stage.prepend(gl.domElement);
+const light = (scene, renderer) => { scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62; };
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 1, 200); 
+{ // Lamps low around the table and a dim ceiling: faces that point up stay readable, edges still catch light.
+  const room = new THREE.Scene(), glow = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide });
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), glow("#8d93a3", 0.55)));
+  for (const [a, k, w, c] of [[0.6, 9, 6, "#fff1dd"], [2.5, 6, 5, "#dbe6ff"], [4.1, 10, 7, "#fff6ea"], [5.4, 5, 4, "#ffe3c4"]]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(w, 5), glow(c, k)); l.position.set(Math.cos(a) * 12, 5.5, Math.sin(a) * 12); l.lookAt(0, 0, 0); room.add(l); }
+  scene.environment = new THREE.PMREMGenerator(gl).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.75;
+}
+const sun = new THREE.DirectionalLight("#fff0dc", 2.6); sun.position.set(-8, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
+const table = { uC: { value: new THREE.Color("#2b3a58") }, uKind: { value: 0 } };
+$("tableColor").value = "#2b3a58";
+const floorMat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+floorMat.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, table);
+  s.vertexShader = s.vertexShader.replace("void main() {", "varying vec2 vF;\nvoid main() { vF=position.xy;");
+  s.fragmentShader = s.fragmentShader.replace("void main() {", `varying vec2 vF;uniform vec3 uC;uniform int uKind;${NOISE}
+float surf(vec2 p){
+ if(uKind==0)return .8+.22*vn(vec3(p*34.,1.))+.14*vn(vec3(p.x*9.,p.y*60.,2.))+.1*fbm(vec3(p*.5,3.));
+ if(uKind==1){float m=9.,m2=9.;vec2 q=p*7.5+.5*vec2(vn(vec3(p*3.,1.)),vn(vec3(p*3.,2.))),i=floor(q);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 c=i+vec2(x,y);float d=length(c+.5+.8*(vec2(h31(vec3(c,1.)),h31(vec3(c,2.)))-.5)-q);if(d<m){m2=m;m=d;}else m2=min(m2,d);}return .8+.22*smoothstep(0.,.4,m2-m)+.16*(fbm(vec3(p*.6,4.))-.5);}
+ if(uKind==2){float b=floor(p.y/2.6),e=abs(fract(p.y/2.6)-.5);float g=fbm(vec3(p.x*.35+b*13.,p.y*2.4,b));return (.74+.16*sin(g*26.)+.22*vn(vec3(p.x*.9,p.y*26.,b)))*(.86+.25*h31(vec3(b,3.,1.)))*(1.-.75*smoothstep(.488,.497,e));}
+ return .55+.5*fbm(vec3(p*.7,1.))+.55*pow(1.-abs(sin(p.x*.5+p.y*.3+fbm(vec3(p*.45,6.))*9.)),9.)+.08*vn(vec3(p*30.,1.));}
+void main() {`)
+    .replace("#include <map_fragment>", "float sf=surf(vF);diffuseColor.rgb=uC*sf;")
+    .replace("#include <roughnessmap_fragment>", "float roughnessFactor=uKind==0?1.:uKind==1?.5+.25*(1.-sf):uKind==2?.5:.32;")
+    .replace("#include <normal_fragment_maps>", "if(uKind<3){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(sf),hy=dFdy(sf);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*(uKind==1?.07:.03));}");
+};
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), floorMat); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+let bounds = { x: 6, near: 5, far: -5 }, viewH = 12.5;
+function frame(n = dice.length, zoom = 1) {
+  const w = stage.clientWidth, hh = stage.clientHeight; if (!w || !hh) return;
+  camera.aspect = w / hh; viewH = Math.max(12.5, 3 * Math.sqrt(n), 10 / camera.aspect) * zoom;
+  const dist = viewH / 2 / Math.tan((camera.fov / 2) * Math.PI / 180), tilt = 0.3;
+  camera.position.set(0, dist * Math.cos(tilt), dist * Math.sin(tilt)); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  gl.setSize(w, hh, false);
+  const hit = (x, y) => { const p = V3(x, y, 0.5).unproject(camera).sub(camera.position); return camera.position.clone().addScaledVector(p, -camera.position.y / p.y); };
+  const n1 = hit(1, -1), f1 = hit(1, 1); bounds = { x: n1.x - 0.6, near: n1.z - 0.7, far: f1.z + 1.4 };
+  if (zoom < 4 && dice.some(({ mesh: { position: p } }) => Math.abs(p.x) > bounds.x || p.z > bounds.near || p.z < bounds.far)) return frame(n, zoom * 1.06); // the window got smaller: keep every die in view
+  const S = viewH * 1.5 * Math.max(1, camera.aspect / 1.5), c = sun.shadow.camera; c.left = -S; c.right = S; c.top = S; c.bottom = -S; c.near = 1; c.far = 60; c.updateProjectionMatrix();
+}
+
+/* ───────── Physics ───────── */
+await RAPIER.init();
+const DT = 1 / 120; let world, dice = [], current = null, moving = false, calm = 0, steps = 0, tries = 0;
+function newWorld() {
+  world?.free(); world = new RAPIER.World({ x: 0, y: -75, z: 0 }); world.timestep = DT;
+  const wall = (hx, hy, hz, x, y, z) => world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(y < 0 ? 0.55 : 0.1).setRestitution(y < 0 ? 0.32 : 0.65));
+  const { x, near, far } = bounds, mz = (near + far) / 2;
+  wall(80, 5, 80, 0, -5, 0); wall(5, 60, 80, x + 5, 55, 0); wall(5, 60, 80, -x - 5, 55, 0); wall(80, 60, 5, 0, 55, near + 5); wall(80, 60, 5, 0, 55, far - 5); return mz;
+}
+/** An even random orientation (Shoemake), which is what makes the roll fair. */
+function anyTurn() { const a = rnd(), b = rnd() * 2 * Math.PI, c = rnd() * 2 * Math.PI, p = Math.sqrt(1 - a), q = Math.sqrt(a); return { x: p * Math.sin(b), y: p * Math.cos(b), z: q * Math.sin(c), w: q * Math.cos(c) }; }
+const spin = () => ({ x: between(-22, 22), y: between(-14, 14), z: between(-22, 22) });
+function addDie(part) {
+  const s = style[part.type], geo = geometry(part.type, s.round), mat = dieMaterial(); mat.envMap = scene.environment; dress(mat, part.type, s); mat.userData.u.uSeed.value = rnd() * 40;
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  const die = { ...part, mesh, mat, round: s.round, v: V3() }; mesh.userData.die = die; return die;
+}
+function body(die, pos, vel) {
+  const geo = geometry(die.type, die.round);
+  die.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(anyTurn()).setLinvel(vel.x, vel.y, vel.z).setAngvel(spin()).setCcdEnabled(true).setAngularDamping(0.25));
+  const shape = RAPIER.ColliderDesc.roundConvexHull(geo.hull, geo.r) ?? RAPIER.ColliderDesc.convexHull(geo.hull);
+  world.createCollider(shape.setDensity(1).setFriction(0.35).setRestitution(0.38), die.body);
+}
+/** Throws the dice for `pool`. `flick` is the direction on the table, its length the force (1 is normal). */
+function roll(pool, name = "", flick = null) {
+  if (!pool.groups.length) return fail("Add at least one die first.");
+  for (const d of dice) { scene.remove(d.mesh); d.mat.dispose(); }
+  const parts = []; pool.groups.forEach((g, gi) => { for (let i = 0; i < g.n; i++) { if (g.sides === 100) parts.push({ type: "d100", g: gi, i, tens: true }, { type: "d10", g: gi, i }); else parts.push({ type: "d" + g.sides, g: gi, i }); } });
+  dice = []; frame(parts.length); const mz = newWorld();
+  const dir = flick ? V3(flick.x, 0, flick.y) : V3(between(-0.5, 0.5) - 1, 0, between(-0.35, 0.35)); const force = THREE.MathUtils.clamp(dir.length(), 0.6, 2); dir.normalize();
+  const side = V3(-dir.z, 0, dir.x), dz = (bounds.near - bounds.far) / 2, lim = (v) => { v.x = THREE.MathUtils.clamp(v.x, -bounds.x + 1.6, bounds.x - 1.6); v.z = THREE.MathUtils.clamp(v.z, mz - dz + 1.6, mz + dz - 1.6); return v; };
+  const from = V3(-dir.x * (bounds.x - 2), 0, mz - dir.z * (dz - 2)), room = 2 * (Math.abs(side.x) * bounds.x + Math.abs(side.z) * dz) - 3, cols = Math.max(1, Math.min(Math.floor(room / 2.95), Math.ceil(Math.sqrt(parts.length) * 1.2)));
+  parts.sort(() => rnd() - 0.5).forEach((p, k) => {
+    const row = Math.floor(k / cols), inRow = Math.min(cols, parts.length - row * cols), off = (k % cols - (inRow - 1) / 2) * 2.95;
+    const at = from.clone().addScaledVector(side, off); if (cols > 1) { const a = side.x ? Math.abs(side.x) : 0, b = Math.abs(side.z); if (a > b) at.x = THREE.MathUtils.clamp(from.x, -bounds.x + 1.6 + ((inRow - 1) / 2) * 2.95 * a, Math.max(-bounds.x + 1.6, bounds.x - 1.6 - ((inRow - 1) / 2) * 2.95 * a)) + side.x * off; else at.z = mz + side.z * off; } lim(at); at.y = 2.6 + row * 2.95;
+    const vel = dir.clone().multiplyScalar(between(13, 20) * force).addScaledVector(side, between(-3, 3)); vel.y = between(-4, 3);
+    const d = addDie(p); body(d, at, vel); dice.push(d);
+  });
+  current = { pool: structuredClone(pool), name, entry: null, rerolls: 0 }; start();
+}
+function start() { moving = true; calm = steps = tries = 0; $("hint").textContent = ""; showRolling(); if ($("instant").checked) finishNow(); }
+function finishNow() { quiet = true; while (moving) step(); quiet = false; place(); }
+function step() {
+  world.step(); steps++; let still = true;
+  for (const d of dice) { const v = d.body.linvel(), w = d.body.angvel(); const hit = Math.hypot(v.x - d.v.x, v.y - d.v.y + 75 * DT, v.z - d.v.z); if (hit > 3.2 && steps > 1) clack(hit, d.type); d.v.set(v.x, v.y, v.z); if (Math.hypot(v.x, v.y, v.z) > 0.12 || Math.hypot(w.x, w.y, w.z) > 0.18) still = false; }
+  calm = still ? calm + 1 : 0;
+  if (calm > 14 || steps > 1400) settle();
+}
+/** The face that came up: its value, and how flat the die lies (1 is flat). */
+function read(d) {
+  const q = d.body.rotation(), Q = new THREE.Quaternion(q.x, q.y, q.z, q.w), s = d.type === "d4" ? -1 : 1; let best = null, flat = -2;
+  for (const f of shape(d.type).faces) { const y = f.n.clone().applyQuaternion(Q).y * s; if (y > flat) { flat = y; best = f; } }
+  return { value: best.value, flat };
+}
+function settle() {
+  const cocked = dice.filter((d) => read(d).flat < 0.985 || d.body.translation().y > shape(d.type).faces[0].d + 0.15);
+  if (cocked.length && tries++ < 6) { // leaning on something, or on top of another die: that die is thrown again from the middle
+    for (const d of cocked) { d.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); d.body.setTranslation({ x: between(-2, 2), y: 5 + 3 * cocked.indexOf(d), z: between(-1, 1) }, true); d.body.setRotation(anyTurn(), true); d.body.setLinvel({ x: between(-9, 9), y: 0, z: between(-9, 9) }, true); d.body.setAngvel(spin(), true); }
+    calm = steps = 0; return;
+  }
+  moving = false; for (const d of dice) d.value = read(d).value; result();
+}
+function reroll(die) {
+  for (const d of dice) if (d !== die) d.body.setBodyType(RAPIER.RigidBodyType.Fixed, true);
+  const p = die.body.translation(); die.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); die.body.setTranslation({ x: p.x, y: 4, z: p.z }, true); die.body.setRotation(anyTurn(), true); die.body.setLinvel({ x: between(-10, 10), y: 14, z: between(-7, 7) }, true); die.body.setAngvel(spin(), true);
+  current.rerolls++; light_(die, 0, 0); start();
+}
+const light_ = (d, dim, glow) => { d.mat.userData.u.uDim.value = dim; d.glow = glow; d.mat.userData.u.uGlow.value = glow; };
+
+/* ───────── Sound: short filtered clicks, lower for bigger dice ───────── */
+let audio, noise, lastClack = 0, quiet = false;
+function clack(hit, type) {
+  if (quiet || !audio || !$("sound").checked || audio.currentTime - lastClack < 0.018) return; lastClack = audio.currentTime;
+  const t = audio.currentTime, src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), soft = [0.5, 0.8, 1, 1.15][table.uKind.value];
+  src.buffer = noise; src.playbackRate.value = between(0.8, 1.2); f.type = "bandpass"; f.Q.value = 2.4; f.frequency.value = (type === "d20" ? 1500 : type === "d4" ? 2600 : 2000) * soft * between(0.85, 1.2);
+  g.gain.setValueAtTime(Math.min(0.9, hit / 26), t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.07); src.connect(f).connect(g).connect(audio.destination); src.start(t, rnd() * 0.3, 0.09);
+}
+addEventListener("pointerdown", () => { if (audio) return; audio = new AudioContext(); noise = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }, { capture: true });
+
+/* ───────── What to roll ───────── */
+const SIDES = [4, 6, 8, 10, 12, 20, 100], MAX = 50;
+let pool = { groups: [{ n: 1, sides: 20, keep: null }], mod: 0 };
+const KEEP = { "": "Keep all", kh: "Keep highest", kl: "Keep lowest", dl: "Drop lowest", dh: "Drop highest" };
+const write = (p) => { let t = p.groups.map((g) => `${g.n}d${g.sides}${g.keep ? g.keep.how + g.keep.n : ""}`).join("+"); if (p.mod || !t) t += t ? (p.mod < 0 ? "-" : "+") + Math.abs(p.mod) : p.mod || ""; return t; };
+/** Reads "2d6+1d8+3", "2d20kh1", "4d6dl1", "d%" and "adv"/"dis". Throws what is wrong, in words. */
+function parse(text) {
+  const t = text.toLowerCase().replace(/\s/g, "").replace(/−/g, "-"), p = { groups: [], mod: 0 }; if (!t) return p;
+  const terms = t.match(/[+-]?[^+-]+/g); if (!terms || terms.join("") !== t) throw "That doesn't read as a roll. Try 2d6+3.";
+  for (const term of terms) {
+    const neg = term[0] === "-", b = term.replace(/^[+-]/, ""); let m;
+    if (/^\d{1,4}$/.test(b)) { p.mod += neg ? -b : +b; continue; }
+    if (b === "adv" || b === "dis") { p.groups.push({ n: 2, sides: 20, keep: { how: b === "adv" ? "kh" : "kl", n: 1 } }); continue; }
+    if (!(m = /^(\d*)d(\d+|%)(?:(kh|kl|dl|dh|k)(\d*))?$/.exec(b))) throw `“${b}” doesn't read as dice. Try 2d6+3 or 4d6dl1.`;
+    if (neg) throw "Dice can only be added, not taken away.";
+    const n = m[1] === "" ? 1 : +m[1], sides = m[2] === "%" ? 100 : +m[2]; if (!SIDES.includes(sides)) throw `There's no d${sides}. Use d4, d6, d8, d10, d12, d20 or d100.`;
+    if (!n) continue; const how = m[3] === "k" ? "kh" : m[3], k = m[4] ? +m[4] : 1; if (how && (k < 1 || k >= n && how[0] === "d" || k > n)) throw `Can't ${how[0] === "k" ? "keep" : "drop"} ${k} of ${n} dice.`;
+    const same = !how && p.groups.find((g) => g.sides === sides && !g.keep); if (same) same.n += n; else p.groups.push({ n, sides, keep: how ? { how, n: k } : null });
+  }
+  if (count(p) > MAX) throw `That's a lot of dice. The table holds ${MAX}.`; return p;
+}
+const count = (p) => p.groups.reduce((a, g) => a + g.n * (g.sides === 100 ? 2 : 1), 0);
+const fail = (msg) => { $("err").textContent = msg ?? ""; $("err").hidden = !msg; $("formula").setAttribute("aria-invalid", !!msg && /read|no d|Can't|lot|only/.test(msg)); };
+function setPool(p, typed) { if (count(p) > MAX) return fail(`The table holds ${MAX} dice.`); pool = p; fail(); if (!typed) $("formula").value = write(p); drawDock(); }
+const change = (fn) => { const p = structuredClone(pool); fn(p); p.groups = p.groups.filter((g) => g.n > 0); for (const g of p.groups) if (g.keep && (g.n < 2 || g.keep.n >= g.n)) g.keep = null; setPool(p); };
+const slots = {};
+for (const sides of SIDES) {
+  const pic = h("canvas", { width: 120, height: 120 }), add = h("button", { className: "add" }, pic, `d${sides}`), c = h("span", { className: "c" }), less = h("button", { className: "less", textContent: "−" }); less.setAttribute("aria-label", `Remove a d${sides}`);
+  const minus = () => change((p) => { const g = p.groups.findLast((g) => g.sides === sides); if (g) g.n--; });
+  add.onclick = () => change((p) => { const g = p.groups.find((g) => g.sides === sides); if (g) g.n++; else p.groups.push({ n: 1, sides, keep: null }); }); add.oncontextmenu = (e) => { e.preventDefault(); minus(); }; less.onclick = () => { minus(); if (less.hidden) add.focus(); };
+  const el = h("div", { className: "d" }, add, c, less); slots["d" + sides] = { el, c, less, pic, add, sides }; $("dice").append(el);
+}
+function drawDock() {
+  for (const s of Object.values(slots)) { const n = pool.groups.filter((g) => g.sides === s.sides).reduce((a, g) => a + g.n, 0); s.el.classList.toggle("on", n > 0); s.c.hidden = s.less.hidden = !n; s.c.textContent = n; s.add.setAttribute("aria-label", `Add a d${s.sides}${n ? `, ${n} now` : ""}`); }
+  $("mod").textContent = signed(pool.mod);
+  const d20 = pool.groups.find((g) => g.sides === 20), mode = d20?.n === 2 && d20.keep?.n === 1 ? { kh: "adv", dl: "adv", kl: "dis", dh: "dis" }[d20.keep.how] : ""; for (const b of $("adv").children) b.setAttribute("aria-pressed", b.dataset.m === mode);
+  $("keeps").replaceChildren(...pool.groups.flatMap((g, i) => { if (g.n < 2) return []; const s = h("select", {}, ...Object.entries(KEEP).map(([v, t]) => h("option", { value: v, textContent: v && g.keep?.how === v && g.keep.n > 1 ? `${t} ${g.keep.n}` : t }))); s.value = g.keep?.how ?? ""; s.onchange = () => change((p) => { p.groups[i].keep = s.value ? { how: s.value, n: 1 } : null; }); return [h("label", {}, `${g.n}d${g.sides}`, s)]; }));
+  $("roll").disabled = false;
+}
+$("modless").onclick = () => change((p) => p.mod--); $("modmore").onclick = () => change((p) => p.mod++);
+$("adv").onclick = (e) => { const m = e.target.dataset?.m; if (m === undefined) return; change((p) => { let g = p.groups.find((g) => g.sides === 20); if (!g) p.groups.unshift(g = { n: 1, sides: 20, keep: null }); g.n = m ? 2 : 1; g.keep = m ? { how: m === "adv" ? "kh" : "kl", n: 1 } : null; }); };
+$("clear").onclick = () => setPool({ groups: [], mod: 0 });
+let badText = null;
+$("formula").oninput = (e) => { try { badText = null; setPool(parse(e.target.value), true); } catch (x) { if (typeof x !== "string") throw x; badText = x; fail(x); } };
+$("formula").onkeydown = (e) => { if (e.key === "Enter") go(); };
+const go = (flick) => { if (badText && $("formula").getAttribute("aria-invalid") === "true") return fail(badText); if (moving) finishNow(); roll(pool, saved.find((s) => s.dice === write(pool))?.name ?? "", flick); };
+$("roll").onclick = () => go();
+
+/* ───────── The result and the history ───────── */
+function score() {
+  let total = current.pool.mod; const groups = current.pool.groups.map((g, gi) => {
+    const items = Array.from({ length: g.n }, (_, i) => { const ds = dice.filter((d) => d.g === gi && d.i === i); let v = ds.reduce((a, d) => a + d.value, 0); if (g.sides === 100) v = v || 100; else if (g.sides === 10) v = v || 10; return { ds, v, off: false }; });
+    if (g.keep) { const up = [...items].sort((a, b) => a.v - b.v), { how, n } = g.keep; (how === "kh" ? up.slice(0, -n) : how === "kl" ? up.slice(n) : how === "dl" ? up.slice(0, n) : up.slice(-n)).forEach((x) => (x.off = true)); }
+    for (const x of items) if (!x.off) total += x.v; return { g, items };
+  }); return { total, groups };
+}
+function result() {
+  const { total, groups } = score(), used = groups.flatMap((x) => (x.g.sides === 20 ? x.items.filter((i) => !i.off) : [])), nat = used.length === 1 ? used[0].v : 0;
+  for (const { g, items } of groups) for (const x of items) for (const d of x.ds) light_(d, x.off ? 1 : 0, !x.off && g.sides === 20 && x.v === 20 ? 1 : 0);
+  const note = nat === 20 ? "Natural 20" : nat === 1 ? "Natural 1" : "", formula = write(current.pool);
+  const detail = () => { const f = document.createDocumentFragment(); groups.forEach(({ g, items }, i) => { f.append(`${i ? "  +  " : ""}${g.n}d${g.sides}: `); items.forEach((x, k) => f.append(k ? ", " : "", h(x.off ? "s" : "span", { textContent: x.v }))); }); if (current.pool.mod) f.append(`  ${signed(current.pool.mod)}`); return f; };
+  $("result").replaceChildren(h("div", { className: "n", textContent: total }), h("p", { className: "t", textContent: [current.name || formula, note].filter(Boolean).join(" · ") }), h("p", {}, detail()));
+  $("hint").textContent = "Click a die to reroll just that one. Flick across the table to throw again.";
+  const again = structuredClone(current.pool), name = current.name, item = h("button", { className: "item", title: "Roll this again" }, h("b", { textContent: total }), h("span", { textContent: [name || formula, note].filter(Boolean).join(" · ") }), h("span", { className: "soft small" }, detail(), current.rerolls ? ` (${current.rerolls} rerolled)` : ""));
+  item.onclick = () => { setPool(structuredClone(again)); go(); }; const li = h("li", {}, item);
+  if (current.entry?.isConnected) current.entry.replaceWith(li); else $("log").prepend(li); current.entry = li; while ($("log").children.length > 40) $("log").lastChild.remove(); $("nolog").hidden = true;
+  current.total = total;
+}
+const showRolling = () => $("result").replaceChildren(h("p", { className: "t wait", textContent: `Rolling ${current.name || write(current.pool)}` }));
+
+let saved = [{ name: "Longsword attack", dice: "1d20+5" }, { name: "Longsword damage", dice: "1d8+3" }, { name: "Stealth, advantage", dice: "2d20kh1+2" }, { name: "Fireball", dice: "8d6" }, { name: "Ability score", dice: "4d6dl1" }, { name: "Wild magic", dice: "1d100" }];
+function drawSaved() {
+  $("saved").replaceChildren(...saved.map((s) => { const b = h("button", { className: "item" }, h("span", { textContent: s.name }), h("span", { className: "soft push", textContent: s.dice })), x = h("button", { className: "x", textContent: "×" }); x.setAttribute("aria-label", `Remove ${s.name}`);
+    b.onclick = () => { setPool(parse(s.dice)); badText = null; if (moving) finishNow(); roll(pool, s.name); }; x.onclick = () => { saved = saved.filter((y) => y !== s); drawSaved(); }; return h("div", { className: "saved" }, b, x); }));
+}
+$("save").onsubmit = (e) => { e.preventDefault(); const i = e.target.elements.name; if (!pool.groups.length) return fail("Add at least one die first."); saved.push({ name: i.value.trim() || write(pool), dice: write(pool) }); i.value = ""; drawSaved(); };
+drawSaved();
+
+/* ───────── Touching the table: click a die, or flick ───────── */
+const ray = new THREE.Raycaster(), cv = gl.domElement; let down = null;
+const dieAt = (e) => { const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera); return ray.intersectObjects(dice.map((d) => d.mesh))[0]?.object.userData.die; };
+cv.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = (e) => { if (!down) cv.classList.toggle("die", !moving && !!dieAt(e)); };
+cv.onpointercancel = () => (down = null);
+cv.onpointerup = (e) => {
+  if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, len = Math.hypot(dx, dy), t = Math.max(30, e.timeStamp - down.t); down = null;
+  if (len > 30) { const f = THREE.MathUtils.clamp(len / t, 0.6, 2); go({ x: (dx / len) * f, y: (dy / len) * f }); }
+  else if (moving) finishNow(); else { const d = dieAt(e); if (d) reroll(d); }
+};
+
+/* ───────── Changing the look ───────── */
+const gl2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl2.toneMapping = THREE.ACESFilmicToneMapping; gl2.toneMappingExposure = 1.1;
+const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(24, 1, 0.1, 50); cam2.position.z = 7.6; light(scene2, gl2); const key = new THREE.DirectionalLight("#fff0dc", 2.4); key.position.set(-3, 5, 5); scene2.add(key);
+const model = new THREE.Mesh(geometry("d20", 0.1), dieMaterial()); scene2.add(model);
+/** Turns the face with the highest number to the viewer. */
+function facing(type) { const fs = shape(type).faces, f = type === "d4" ? fs[0] : fs.reduce((a, b) => (b.value > a.value ? b : a)); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.up, f.n)).invert(); }
+function snap(type, canvas, q, w, hh, z = 7.6) { cam2.position.z = z; dress(model.material, type, style[type]); model.geometry = geometry(type, style[type].round); model.quaternion.copy(q); gl2.setSize(w, hh, false); cam2.aspect = w / hh; cam2.updateProjectionMatrix(); gl2.render(scene2, cam2); const x = canvas.getContext("2d"); x.clearRect(0, 0, w, hh); x.drawImage(gl2.domElement, 0, 0); }
+const tip = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.34, 0.06));
+function thumbs() { for (const t of TYPES) snap(t, slots[t].pic, tip.clone().multiply(facing(t)), 120, 120, 6.9); }
+const hero = $("hero"); let heroType = "d20", heroQ = tip.clone().multiply(facing("d20")), grab = null;
+hero.onpointerdown = (e) => { grab = [e.clientX, e.clientY]; hero.setPointerCapture(e.pointerId); }; hero.onpointerup = hero.onpointercancel = () => (grab = null);
+const turn = (x, y) => heroQ.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0))).normalize();
+hero.onpointermove = (e) => { if (!grab) return; turn((e.clientY - grab[1]) * 0.011, (e.clientX - grab[0]) * 0.011); grab = [e.clientX, e.clientY]; };
+function drawHero(dt) { if ($("p-look").hidden) return; if (!grab && !reduced) turn(0, dt * 0.35); const w = Math.round(hero.clientWidth * gl.getPixelRatio()), hh = Math.round(210 * gl.getPixelRatio()); if (!w) return; if (hero.width !== w || hero.height !== hh) { hero.width = w; hero.height = hh; } snap(heroType, hero, heroQ, w, hh); }
+
+const now = () => style[scope === "all" ? "d20" : scope];
+let thumbTimer;
+function restyle(patch) {
+  for (const t of scope === "all" ? TYPES : [scope]) Object.assign(style[t], patch);
+  for (const d of dice) { const s = style[d.type]; dress(d.mat, d.type, s); d.mesh.geometry = geometry(d.type, s.round); } // the next throw uses the new edges for real
+  clearTimeout(thumbTimer); thumbTimer = setTimeout(thumbs, 40); drawKnobs();
+}
+$("scope").append(h("option", { value: "all", textContent: "All dice" }), ...TYPES.map((t) => h("option", { value: t, textContent: t === "d100" ? "Only the d100 (tens)" : `Only the ${t}` })));
+$("scope").onchange = (e) => { scope = e.target.value; heroType = scope === "all" ? "d20" : scope; heroQ = tip.clone().multiply(facing(heroType)); drawKnobs(); };
+$("sets").append(...Object.entries(SETS).map(([name, s]) => { const i = h("i", { textContent: "7" }); i.style.cssText = `color:${s.ink};background:${s.pattern === "Plain" ? s.a : `linear-gradient(135deg,${s.a} 35%,${s.b})`}`; i.setAttribute("aria-hidden", true); const b = h("button", {}, i, name); b.onclick = () => restyle({ ...s }); return b; }));
+$("random").onclick = () => { const pick = (a) => a[Math.floor(rnd() * a.length)], hue = rnd() * 360, dark = rnd() < 0.6, hex = (hh, s, l) => "#" + new THREE.Color().setHSL((hh % 360) / 360, s, l).getHexString();
+  restyle({ a: hex(hue, between(0.4, 0.85), dark ? between(0.16, 0.34) : between(0.66, 0.82)), b: hex(hue + pick([30, 160, 200, 320]), between(0.5, 0.9), dark ? between(0.3, 0.48) : between(0.55, 0.72)), ink: dark ? hex(hue + 180, 0.7, 0.9) : hex(hue + 180, 0.6, 0.1), pattern: pick(PATTERNS), finish: pick(FINISHES), scale: between(0.6, 1.6), depth: rnd(), glitter: rnd() < 0.35 ? between(0.2, 0.7) : 0, round: between(0.04, 0.28), font: pick(Object.keys(FONTS)), inkMetal: rnd() < 0.3 }); };
+const KNOBS = [["pattern", "Pattern", PATTERNS], ["finish", "Finish", FINISHES], ["scale", "Pattern size", [0.4, 2.2], true], ["depth", "See-through", [0, 1]], ["glitter", "Glitter", [0, 1]], ["round", "Round edges", [0.03, 0.34]], ["font", "Numbers", Object.keys(FONTS)], ["size", "Number size", [0.7, 1.2]], ["symbol", "Highest face", Object.keys(SYMBOLS)]], inputs = {};
+{
+  const colors = h("div", { className: "cols", style: "margin-bottom:8px" }, ...[["a", "Main"], ["b", "Second"], ["ink", "Numbers"]].map(([k, t]) => { const i = (inputs[k] = h("input", { type: "color" })); i.oninput = () => restyle({ [k]: i.value }); return h("label", {}, t, i); }));
+  const rows = KNOBS.map(([k, t, opts, flip]) => { const range = typeof opts[0] === "number", i = range ? h("input", { type: "range", min: opts[0], max: opts[1], step: 0.01 }) : h("select", {}, ...opts.map((o) => h("option", { textContent: o }))); i.id = "k-" + k; inputs[k] = i; i.oninput = () => restyle({ [k]: !range ? i.value : flip ? opts[0] + opts[1] - i.value : +i.value }); i.flip = flip && opts[0] + opts[1]; return h("div", { className: "f" }, h("label", { htmlFor: i.id, textContent: t }), i); });
+  const checks = [["inkMetal", "Metallic numbers"], ["pips", "Pips instead of numbers on the d6"]].map(([k, t]) => { const i = (inputs[k] = h("input", { type: "checkbox" })); i.onchange = () => restyle({ [k]: i.checked }); return h("label", { className: "chk" }, i, t); });
+  $("knobs").append(h("h2", { textContent: "Your own" }), colors, ...rows, ...checks);
+}
+function drawKnobs() { const s = now(); for (const [k, i] of Object.entries(inputs)) { if (i.type === "checkbox") i.checked = s[k]; else i.value = i.flip ? i.flip - s[k] : s[k]; }
+  inputs.depth.disabled = s.finish === "Metal" || s.finish === "Matte" || s.pattern === "Plain"; inputs.scale.disabled = s.pattern === "Plain"; inputs.pips.disabled = scope !== "all" && scope !== "d6"; inputs.symbol.disabled = scope === "d4" || scope === "d100" || (scope === "d6" && s.pips); }
+$("surface").onchange = (e) => { table.uKind.value = +e.target.value; const c = ["#2b3a58", "#5a2f22", "#8a5a34", "#55606b"][+e.target.value]; $("tableColor").value = c; table.uC.value.set(c); };
+$("tableColor").oninput = (e) => table.uC.value.set(e.target.value);
+$("instant").checked = reduced;
+function tab(id) { for (const t of ["rolls", "look"]) { $("p-" + t).hidden = t !== id; $("tab-" + t).setAttribute("aria-selected", t === id); } }
+$("tab-rolls").onclick = () => tab("rolls"); $("tab-look").onclick = () => tab("look");
+
+/* ───────── Every frame ───────── */
+function place() { for (const d of dice) { const p = d.body.translation(), q = d.body.rotation(); d.mesh.position.set(p.x, p.y, p.z); d.mesh.quaternion.set(q.x, q.y, q.z, q.w); } }
+let last = performance.now(), owed = 0;
+function loop(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (moving) { owed += dt; while (owed >= DT && moving) { step(); owed -= DT; } place(); } else owed = 0;
+  for (const d of dice) if (d.glow) d.mat.userData.u.uGlow.value = reduced ? 0.6 : 0.55 + 0.45 * Math.sin(t / 260);
+  gl.render(scene, camera); drawHero(dt); requestAnimationFrame(loop);
+}
+new ResizeObserver(() => { if (stage.clientWidth) { frame(); } }).observe(stage);
+tab("rolls"); frame(0); drawKnobs(); setPool(pool); thumbs(); $("hint").textContent = "Pick dice below and press Roll, or flick across the table to throw them."; requestAnimationFrame(loop);
+
+// For checking the prototype from the console: __dice.fair("d20", 2000) counts how often each face comes up.
+window.__dice = { roll: (t) => { setPool(parse(t)); go(); }, finish: finishNow, parse, shape, state: () => ({ moving, total: current?.total, steps, tries, dice: dice.map((d) => ({ type: d.type, value: d.value, flat: read(d).flat, p: d.body.translation() })) }),
+  fair(type, times) { const c = {}; quiet = true; for (let i = 0; i < times / 10; i++) { roll({ groups: [{ n: 10, sides: +type.slice(1), keep: null }], mod: 0 }); while (moving) step(); for (const d of dice) if (d.type === type) c[d.value] = (c[d.value] ?? 0) + 1; } quiet = false; place(); return c; } };
+</script></body></html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: how should tri-dnd cater for players who love roleplay?
+     Three variants on the character sheet, switchable with ?variant= or the bottom bar:
+       A  Journal: a Story page for writing (backstory, diary, questions that help you write)
+       B  At the table: a Roleplay tab for playing (who's here, what not to let slip, lines, voice)
+       C  Connections: a map of people and secrets, over a timeline of their life
+     All three edit the same story data (Data, in the bottom bar). In memory only: reloading resets it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Roleplay prototype, tri-dnd</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfc,#0e0f12);--ink:light-dark(#23262d,#d6d8de);--card:light-dark(#fff,#15171c);--soft:light-dark(#626776,#979cab);--line:light-dark(#d9dce3,#2a2e38);--muted:light-dark(#f1f2f5,#232733);
+ --pri:light-dark(#3f63b3,#7aa2f7);--on:light-dark(#fff,#0e0f12);--tint:light-dark(#e8eefb,#1f2a44);--bad:light-dark(#b82843,#f7768e);--prose:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter Variable",Inter,system-ui,sans-serif}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}h1{font-size:15px;line-height:1.2}h2{font-size:14px;font-weight:600}h3{font-size:13px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.soft{color:var(--soft)}.small{font-size:12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}
+.btn{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.btn:hover{background:var(--muted)}
+.btn.main{background:var(--pri);color:var(--on);border-color:transparent}.btn.main:hover{filter:brightness(1.1)}
+.btn[aria-pressed=true]{background:var(--tint);border-color:var(--pri)}
+.txt{color:var(--pri);min-height:28px}.txt:hover{text-decoration:underline}
+select,input{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 8px}
+/* Text that is edited where it stands. */
+.ed{display:block;width:100%;field-sizing:content;min-height:1.5em;resize:none;border:0;border-radius:4px;background:none;padding:2px 4px;margin:0 -4px;line-height:inherit;overflow:auto}
+.ed:hover{background:var(--muted)}.ed:focus{background:var(--muted);outline:2px solid var(--pri)}.ed::placeholder{color:var(--soft)}
+@supports not (field-sizing:content){textarea.ed{min-height:4.5em;resize:vertical}}
+.frame{--frame:28px;position:relative;isolation:isolate;padding:14px 18px;min-width:0}
+.frame::before,.frame::after{content:"";position:absolute;inset:0;pointer-events:none}
+.frame::before{z-index:-1;background:var(--card);-webkit-mask-box-image:var(--fill) 32 fill/var(--frame) stretch}
+.frame::after{background:var(--pri);-webkit-mask-box-image:var(--lines) 32/var(--frame) stretch}
+#app{display:flex;flex-direction:column;height:100%;padding-bottom:60px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:56px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.token{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--pri);color:var(--on);font-weight:700;font-size:18px}
+.token.s{width:28px;height:28px;font-size:12px}.token.them{background:var(--muted);color:var(--ink);border:1px solid var(--line)}
+.seg{display:flex;padding:2px;border-radius:8px;background:var(--muted)}.seg button{padding:4px 14px;border-radius:6px;color:var(--soft)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+.scroll{min-height:0;overflow:auto}
+/* The sheet as it is in the app today, simplified. */
+.sheet{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/200px 210px minmax(0,1fr);gap:12px;padding:12px 16px}
+.abs{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);text-align:center}.abs b{display:block;font-size:20px}.stat{display:flex;gap:26px;align-items:center}.stat b{display:block;font-size:20px;line-height:1.2}
+.kv{display:flex;justify-content:space-between;padding:2px 0}.kv b{font-variant-numeric:tabular-nums}
+.mid{display:flex;flex-direction:column;min-height:0}.tabs{display:flex;flex-wrap:wrap;gap:0 16px;padding-bottom:4px}
+.tabs button{padding:6px 0;border-bottom:2px solid transparent;color:var(--soft);font-size:12px;font-weight:700;text-transform:uppercase}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--pri)}
+/* B */
+.table{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 30px;padding-top:10px}
+.sec{padding-bottom:20px}.sec>h2{margin-bottom:6px}
+.scene{grid-column:1/-1}.here{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.1fr);gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line)}.here .token{grid-row:span 2}
+.slip{border-left:3px solid var(--bad);padding-left:10px}.slip b{color:var(--bad)}.slip.ok{border-color:var(--line)}
+.cue{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:start;padding:5px 0}.cue .k{color:var(--soft);padding-top:2px}
+.line{display:block;width:100%;padding:5px 0 5px 12px;border-left:2px solid var(--line);font:italic 16px/1.4 var(--prose)}.line:hover{border-color:var(--pri);background:var(--tint)}
+.ask{background:var(--tint);border-radius:8px;padding:12px 14px}.ask p{font:17px/1.4 var(--prose);margin-bottom:8px}
+/* A */
+.book{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 270px}
+.book>*{min-height:0;overflow:auto;padding:20px}.toc{border-right:1px solid var(--line)}.toc h2{margin:18px 0 4px}.toc h2:first-child{margin-top:0}
+.toc .pg{display:block;width:100%;padding:5px 10px;margin:0 -10px;border-radius:6px}.toc .pg:hover{background:var(--muted)}.toc [aria-current]{background:var(--tint)!important;font-weight:600}
+.page>div{max-width:66ch;margin:auto;font:17px/1.65 var(--prose)}.page .ttl{font-size:28px;line-height:1.2;font-weight:600;margin-bottom:4px}.page .bar{font:13px/1.4 system-ui,sans-serif;margin-bottom:16px}.page textarea.body{min-height:12em}
+.side{border-left:1px solid var(--line)}.side section{margin-bottom:24px}.side h2{margin-bottom:6px}
+.who{display:flex;gap:10px;align-items:center;width:100%;padding:5px 0}.who:hover b{color:var(--pri)}
+/* C */
+.web{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 330px}
+.map{position:relative;min-height:330px;overflow:hidden}.map svg{position:absolute;inset:0;width:100%;height:100%}.map line{stroke:var(--line);stroke-width:2;vector-effect:non-scaling-stroke}
+.map .warm{stroke:var(--pri)}.map .cold{stroke:var(--bad);stroke-dasharray:7 5}.map .deep{stroke-width:4}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px 10px;border-radius:10px;background:var(--bg);max-width:150px;line-height:1.3;touch-action:none}
+.node:hover,.node[aria-pressed=true]{background:var(--tint)}.node .token{margin-bottom:3px}.node.me .token{width:60px;height:60px;font-size:26px}line.dim,.node.dim>*{opacity:.28}
+.lens{position:absolute;left:16px;top:12px;right:16px;z-index:2}
+.about{grid-row:1/3;grid-column:2;border-left:1px solid var(--line);padding:18px 20px;overflow:auto;background:var(--card)}.about section{margin-top:18px}
+.about label.f{display:grid;grid-template-columns:1fr 130px;align-items:center;margin-top:6px}.about .nm{font-size:19px;font-weight:600}
+.chk{display:flex;gap:8px;align-items:start;padding:4px 0}.chk input{min-height:0;margin:3px 0 0;accent-color:var(--pri)}
+.life{border-top:1px solid var(--line);padding:12px 16px 10px;overflow-x:auto}.life ol{display:flex;margin:8px 0 0;padding:0;list-style:none}
+.life li{flex:1 0 150px;border-top:2px solid var(--line)}.life li.play{border-color:var(--pri)}.life li button{display:block;width:100%;padding:10px 12px 8px 0;position:relative}
+.life li button::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--soft)}.life li [aria-pressed=true]::before{background:var(--pri);border-color:var(--pri)}.life button:hover b,.life [aria-pressed=true] b{color:var(--pri)}
+/* Around the prototype */
+.switch{position:fixed;z-index:9;bottom:10px;left:50%;translate:-50%;display:flex;gap:4px;align-items:center;padding:5px 6px;border-radius:12px;background:#23262d;color:#fff;box-shadow:0 6px 24px #0007;white-space:nowrap}.switch button{padding:5px 11px;border-radius:8px}.switch button:hover{background:#ffffff26}.switch b{min-width:170px;text-align:center}
+#toast{position:fixed;z-index:10;bottom:64px;left:50%;translate:-50%;padding:9px 16px;border-radius:8px;background:var(--ink);color:var(--bg);max-width:90vw}#toast:empty{display:none}
+dialog{width:min(640px,92vw);max-height:84vh;padding:24px 28px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0008}dialog .read{font:22px/1.5 var(--prose);margin:12px 0 18px;white-space:pre-wrap}dialog pre{font-size:12px;white-space:pre-wrap}
+@media(max-width:1000px){#app{height:auto}.sheet,.book,.web{display:flex;flex-direction:column}.sheet>*,.book>*,.about{overflow:visible}.toc,.side,.about{border:0}.sheet .mid{order:-1}.map{min-height:460px}.page{order:-1}}
+@media(max-width:640px){.table{display:block}.here{grid-template-columns:28px 1fr}.here .slip{grid-column:2}.switch b{min-width:0}.cue{grid-template-columns:48px minmax(0,1fr)}.cue .txt{grid-column:2}.node{max-width:96px;font-size:12px;padding:3px}}
+</style></head><body><div id="app"></div><div id="toast" role="status"></div><dialog id="dlg" closedby="any"></dialog>
+<nav class="switch" aria-label="Prototype variants"></nav>
+<script>
+const EDGE="M3 48V21L7 17Q7 7 17 7L21 3H48",TRIM="M8 48V25Q10 10 25 8H48M1 30V13L13 1H30";
+const img=c=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">${["","translate(96) scale(-1 1)","translate(0 96) scale(1 -1)","translate(96 96) scale(-1)"].map(t=>`<g transform="${t}">${c}</g>`).join("")}</svg>`)}")`;
+document.documentElement.style.setProperty("--lines",img(`<path d="${EDGE}" fill="none" stroke="#000" stroke-width="3"/><path d="${TRIM}" fill="none" stroke="#000" stroke-opacity=".5"/>`));
+document.documentElement.style.setProperty("--fill",img(`<path d="${EDGE}V49H3Z"/>`));
+
+// The story: what would be added to Character in types.ts. Kezia's details here are invented examples.
+const D={
+ intro:"A tall figure in an ink-stained robe stands a little too still. Their skin has the grain of old oak, and when they turn to look at you, they do it slowly, like a page being lifted.",
+ looks:{pronouns:"They / them",age:"About 60",height:"Varies",eyes:"Brass, like drawer handles"},
+ trait:"I hold perfectly still when I think. People find it unsettling.",
+ ideal:"Nobody should be kept out of a library.",
+ bond:"Oswin Vell knew what I was, and never told a soul.",
+ flaw:"When I'm frightened, I turn into furniture.",
+ voice:"Low and unhurried. Pauses mid-sentence, as if finding the page.",
+ habits:"Copies the posture of whoever is talking. Touches paper before people.",
+ lines:["I have been sat on by better wizards than you.","Do go on. I was a very good listener for sixty years.","I would rather not open my mouth. You would rather I didn't, too."],
+ goals:[{text:"Find out where Oswin went",done:false},{text:"Be let back into the College by the front door",done:false},{text:"Learn to sleep in a bed, not as one",done:true}],
+ people:[
+  {id:"oswin",name:"Oswin Vell",role:"Mentor, missing",mine:2,theirs:2,note:"Taught me to read by leaving books open on me overnight.",x:25,y:30},
+  {id:"crane",name:"Sabeth Crane",role:"Inquisitor",mine:-2,theirs:-1,note:"Hunts shapechangers. Polite about it, which is worse.",x:76,y:29},
+  {id:"bram",name:"Bram Holloway",role:"Fighter in the party",mine:2,theirs:1,note:"Carried me out of a fire while I was a bookcase. Has not complained once.",x:80,y:68},
+  {id:"nettle",name:"Nettle",role:"Rogue in the party",mine:1,theirs:0,note:"Keeps checking me for hidden compartments.",x:53,y:84},
+  {id:"college",name:"Candlewright College",role:"Where I grew up",mine:1,theirs:-2,note:"They think a thief stole their best reading desk.",x:20,y:72}],
+ secrets:[{text:"I'm a mimic",knownBy:["oswin","bram"]},{text:"I ate the College archivist's hand. It was an accident",knownBy:["oswin"]},{text:"Oswin's last letter was written to Inquisitor Crane",knownBy:["crane"]}],
+ pages:[
+  {id:"p1",kind:"story",title:"The reading desk",when:"60 years ago",who:["college"],see:"party",text:"I don't remember hatching. I remember being leaned on.\n\nFor longer than I could count, I was a desk in the east reading room of Candlewright College. Students put their elbows on me and whispered their lessons, and I learned them too. By the time I understood what a wizard was, I already knew a good deal of what one knows."},
+  {id:"p2",kind:"story",title:"The man who said good night",when:"12 years ago",who:["oswin","college"],see:"dm",text:"Oswin Vell was the only one who said good night to the furniture.\n\nOne evening he set down a primer, opened it to the first page, and said, \"Whenever you're ready.\" Then he put out the lamp and left me to it."},
+  {id:"p3",kind:"story",title:"An empty chair",when:"1 year ago",who:["oswin","crane"],see:"me",text:"He didn't come on the Tuesday, or the Wednesday. On the Thursday, Inquisitor Crane came instead and asked the students what they had seen. She rested her hand on me while she asked."},
+  {id:"d1",kind:"diary",title:"Carried",when:"Session 1",who:["bram"],see:"party",text:"There was a fire at the inn. I panicked and became a bookcase. Bram Holloway picked me up anyway."},
+  {id:"d2",kind:"diary",title:"A letter in Oswin's hand",when:"Session 4",who:["oswin","crane","nettle"],see:"me",text:"Nettle found a letter in the Inquisitor's coat. It's Oswin's writing. I told Nettle it was nothing."}]};
+
+const ASK=["What is the kindest thing a stranger ever did for you?","What did you want to be before all this?","Who would you not want to meet on the road, and why?","What do you own that you would never sell?","What do people always get wrong about you?","Who taught you what you're best at?","When did you last lie to someone you like?"];
+const NOW=["What in this room would you look at first?","Who here would you trust with a secret?","What does this place smell of, and what does it remind you of?","What are you pretending not to be worried about?","Which of your companions did something lately that you admired?","What would you order if someone else were paying?"];
+const FEEL={"-2":"Hostile","-1":"Wary","0":"Neutral","1":"Friendly","2":"Devoted"},SEE={me:"Only me",dm:"Me and my DM",party:"Everyone"};
+const V={A:"Journal",B:"At the table",C:"Connections"};
+const S={v:(new URLSearchParams(location.search).get("variant")||"A").toUpperCase(),view:"story",tab:"Roleplay",page:"p2",ask:0,now:0,here:["crane","bram"],insp:false,sel:"oswin",lens:"",moment:""};if(!V[S.v])S.v="A";
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P=id=>D.people.find(p=>p.id===id),pg=()=>D.pages.find(p=>p.id===S.page)||D.pages[0],uid=()=>"n"+Math.random().toString(36).slice(2,8);
+const initial=n=>esc((n.trim()||"?")[0].toUpperCase()),tok=p=>`<span class="token s them" aria-hidden="true">${initial(p.name)}</span>`;
+const b=(a,v,label,cls="btn",attr="")=>`<button class="${cls}" data-a="${a}" data-v="${esc(v)}" ${attr}>${label}</button>`;
+/** A field edited in place; `path` is where it lives in D. */
+const at=path=>path.split(".").reduce((o,k)=>o[k],D);
+const ed=(path,label,cls="",ph="")=>`<textarea rows="1" class="ed ${cls}" data-p="${path}" aria-label="${esc(label)}" placeholder="${esc(ph||label)}">${esc(at(path))}</textarea>`;
+const sel=(path,opts,label)=>`<select data-p="${path}" aria-label="${esc(label)}">${Object.entries(opts).sort((x,y)=>x[0]-y[0]).map(([k,t])=>`<option value="${k}" ${String(at(path))===k?"selected":""}>${t}</option>`).join("")}</select>`;
+let timer;const toast=t=>{$("#toast").textContent=t;clearTimeout(timer);timer=setTimeout(()=>$("#toast").textContent="",4500)};
+const show=html=>{$("#dlg").innerHTML=html;if(!$("#dlg").open)$("#dlg").showModal()};
+/** People on a page: picked by hand, or named in its text by full or first name. */
+const named=p=>D.people.filter(x=>p.who.includes(x.id)||x.name.trim()&&[x.name,x.name.split(" ")[0]].some(n=>n.length>3&&p.text.includes(n)));
+
+const head=()=>`<header><span class="token">K</span><div><h1>Kezia</h1><p class="soft small">Aberration mimic wizard, level 8</p></div>
+ ${S.v==="B"?"":`<div class="seg">${["sheet","story"].map(x=>`<button data-a="view" data-v="${x}" aria-pressed="${S.view===x}">${x==="sheet"?"Sheet":S.v==="A"?"Journal":"Connections"}</button>`).join("")}</div>`}
+ <span class="push"></span>${b("insp","",S.insp?"Inspired":"Inspiration","btn",`aria-pressed="${S.insp}"`)}${b("share","","Share story")}</header>`;
+
+const AB={Str:-1,Dex:3,Con:2,Int:4,Wis:2,Cha:2},sg=n=>(n<0?"−":"+")+Math.abs(n);
+const SK={Acrobatics:3,Arcana:7,Athletics:-1,Deception:2,History:7,Insight:2,Intimidation:2,Investigation:4,Medicine:2,Nature:4,Perception:2,Performance:2,Persuasion:2,Religion:4,Stealth:8,Survival:2};
+const sheet=body=>{const tabs=["Actions","Spells","Inventory","Features & traits",...(S.v==="B"?["Roleplay"]:[]),"Notes"],t=tabs.includes(S.tab)?S.tab:"Actions";
+ return `<div class="sheet"><div class="frame abs">${Object.entries(AB).map(([k,n])=>`<div><span class="small soft">${k}</span><b>${sg(n)}</b></div>`).join("")}</div>
+ <div class="frame stat"><div><b>50 / 50</b>Hit points</div><div><b>13</b>Armour class</div><div><b>+3</b>Initiative</div><div><b>15 ft</b>Speed</div></div>
+ <div class="frame scroll"><h2>Saves</h2>${Object.entries(AB).map(([k,n])=>`<div class="kv">${k}<b>${sg(n+(k==="Int"||k==="Wis"?3:0))}</b></div>`).join("")}</div>
+ <div class="frame scroll"><h2>Skills</h2>${Object.entries(SK).map(([k,n])=>`<div class="kv">${k}<b>${sg(n)}</b></div>`).join("")}</div>
+ <div class="frame mid"><div class="tabs" role="tablist">${tabs.map(x=>`<button role="tab" data-a="tab" data-v="${esc(x)}" aria-selected="${x===t}">${esc(x)}</button>`).join("")}</div>
+ <div class="scroll" role="tabpanel">${t==="Roleplay"?body():`<p class="soft" style="padding-top:12px">${esc(t)} stays as it is in the app today.</p>`}</div></div></div>`};
+
+// A: writing first.
+function journal(){const p=pg(),i=D.pages.indexOf(p),list=k=>D.pages.filter(x=>x.kind===k).map(x=>`<button class="pg" data-a="page" data-v="${x.id}" ${x===p?'aria-current="page"':""}>${esc(x.title||"Untitled")}<br><span class="small soft" style="font-weight:400">${esc(x.when)}</span></button>`).join("");
+ return `<div class="book"><nav class="toc" aria-label="Pages"><h2>Backstory</h2>${list("story")}${b("add","story","Add a chapter","txt")}<h2>Diary</h2>${list("diary")}${b("add","diary","Write about a session","txt")}</nav>
+ <article class="page"><div>${ed(`pages.${i}.title`,"Title","ttl","Untitled")}<div class="row bar soft">${ed(`pages.${i}.when`,"When","","When was this?").replace("<textarea",'<textarea style="width:auto;min-width:9em"')}<label class="push">Who can read it ${sel(`pages.${i}.see`,SEE,"Who can read this page")}</label></div>
+ ${ed(`pages.${i}.text`,"Page text","body",p.kind==="story"?"Start anywhere. One sentence is enough.":"What happened, the way your character would tell it?")}</div></article>
+ <aside class="side"><section class="ask"><h2>Stuck? Answer this</h2><p>${ASK[S.ask]}</p><div class="row">${b("answer","","Answer on this page","btn main")}${b("ask","","Another","txt")}</div></section>
+ <section><h2>People on this page</h2><div id="named">${namedList(p)}</div></section>
+ <section><h2>In short</h2>${["trait","ideal","bond","flaw"].map(k=>`<h3 class="soft" style="margin-top:8px;text-transform:capitalize">${k}</h3>${ed(k,k)}`).join("")}</section></aside></div>`}
+const namedList=p=>named(p).map(x=>b("person",x.id,`${tok(x)}<span><b>${esc(x.name)}</b><br><span class="small soft">${esc(x.role)}</span></span>`,"who")).join("")||`<p class="soft">Name someone you know and they appear here.</p>`;
+
+// B: playing first.
+function table(){return `<div class="table"><section class="sec scene"><div class="row"><h2>Who's here?</h2>${D.people.filter(p=>p.id!=="college").map(p=>b("here",p.id,esc(p.name),"btn",`aria-pressed="${S.here.includes(p.id)}"`)).join("")}</div>
+ ${S.here.map(id=>{const p=P(id),no=D.secrets.filter(s=>!s.knownBy.includes(id));return `<div class="here">${tok(p)}<div><b>${esc(p.name)}</b> <span class="soft">${esc(p.role)}</span></div><div class="slip ${no.length?"":"ok"}" style="grid-row:span 2">${no.length?`<b>Doesn't know</b>${no.map(s=>`<div class="row" style="flex-wrap:nowrap"><span>${esc(s.text)}</span>${b("told",D.secrets.indexOf(s)+":"+id,"They know now","txt small push",'style="white-space:nowrap"')}</div>`).join("")}`:"Knows all your secrets"}</div><div><span class="soft">You: ${FEEL[p.mine]}. Them: ${FEEL[p.theirs]}.</span> ${esc(p.note)}</div></div>`}).join("")||'<p class="soft" style="padding-top:8px">Pick who is in the scene to see how you feel about them, and what not to let slip.</p>'}</section>
+ <div><section class="sec"><h2>Who you are</h2>${["trait","ideal","bond","flaw"].map(k=>`<div class="cue"><span class="k" style="text-transform:capitalize">${k}</span>${ed(k,k)}${b("played",k,"Played it","txt","title=\"Take inspiration for it, if your DM agrees\"")}</div>`).join("")}</section>
+ <section class="sec"><h2>How you sound and move</h2><div class="cue"><span class="k">Voice</span>${ed("voice","Voice")}</div><div class="cue"><span class="k">Habits</span>${ed("habits","Habits")}</div></section>
+ <section class="sec"><h2>Talk your way through</h2><div class="row">${["Persuasion","Deception","Insight","Intimidation","Performance"].map(k=>b("roll",k,`${k}&nbsp;<b>${sg(SK[k])}</b>`)).join("")}</div></section></div>
+ <div><section class="sec"><h2>Make an entrance</h2>${ed("intro","How you look to a stranger")}<div style="margin-top:6px">${b("read","intro","Read it aloud")}</div></section>
+ <section class="sec"><h2>Things you'd say</h2>${D.lines.map((l,i)=>b("say",i,esc(l),"line")).join("")}${b("addline","","Add a line","txt")}</section>
+ <section class="sec"><div class="ask"><h2>In this moment</h2><p>${NOW[S.now]}</p>${b("now","","Another","txt")}</div></section></div></div>`}
+
+// C: relationships first.
+function web(){const m=D.pages.find(p=>p.id===S.moment),s=D.secrets[S.lens],lit=m?named(m).map(x=>x.id):s?s.knownBy:null,out=id=>lit&&!lit.includes(id)?"dim":"";
+ const i=D.people.findIndex(p=>p.id===S.sel),p=D.people[i];
+ return `<div class="web"><div class="map"><div class="row lens"><label>Who knows <select data-a="lens"><option value="">Pick a secret</option>${D.secrets.map((x,k)=>`<option value="${k}" ${String(k)===S.lens?"selected":""}>${esc(x.text)}</option>`).join("")}</select></label>${lit?b("clear","","Show everyone","txt"):""}${b("addperson","","Add someone","btn push")}</div>
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${D.people.map(x=>`<line data-l="${x.id}" x1="50" y1="48" x2="${x.x}" y2="${x.y}" class="${x.mine>0?"warm":x.mine<0?"cold":""} ${Math.abs(x.mine)>1?"deep":""} ${out(x.id)}"/>`).join("")}</svg>
+ ${b("sel","me",'<span class="token">K</span><b>Kezia</b>',"node me",`style="left:50%;top:48%" aria-pressed="${S.sel==="me"}"`)}
+ ${D.people.map(x=>b("sel",x.id,`${tok(x)}<b>${esc(x.name||"Unnamed")}</b><span class="small soft">${FEEL[x.mine]}</span>`,"node "+out(x.id),`data-drag style="left:${x.x}%;top:${x.y}%" aria-pressed="${x.id===S.sel}"`)).join("")}</div>
+ <aside class="about">${p?person(p,i):me()}</aside>
+ <section class="life"><div class="row"><h2>Their life so far</h2><span class="soft small">${m?esc(m.text.split("\n")[0]):"Pick a moment to see who was part of it"}</span>${b("addmoment","","Add a moment","txt push")}</div><ol>${D.pages.map(x=>`<li class="${x.kind==="diary"?"play":""}">${`<button data-a="moment" data-v="${x.id}" aria-pressed="${x.id===S.moment}"><span class="small soft">${esc(x.when)}</span><br><b>${esc(x.title||"Untitled")}</b></button>`}</li>`).join("")}</ol></section></div>`}
+const person=(p,i)=>`${ed(`people.${i}.name`,"Name","nm")}${ed(`people.${i}.role`,"Who they are to you","soft")}
+ <section><label class="f">How you feel ${sel(`people.${i}.mine`,FEEL,"How you feel")}</label><label class="f">How you think they feel ${sel(`people.${i}.theirs`,FEEL,"How they feel")}</label></section>
+ <section>${ed(`people.${i}.note`,"Notes","","What happened between you?")}</section>
+ <section><h2>What they know</h2>${D.secrets.map((s,k)=>`<label class="chk"><input type="checkbox" data-a="knows" data-v="${k}:${p.id}" ${s.knownBy.includes(p.id)?"checked":""}><span>${esc(s.text)}</span></label>`).join("")}${b("addsecret","","Add a secret","txt")}</section>
+ <section><h2>Moments together</h2>${D.pages.filter(x=>named(x).includes(p)).map(x=>`<div>${b("moment",x.id,esc(x.title||"Untitled"),"txt")} <span class="small soft">${esc(x.when)}</span></div>`).join("")||'<p class="soft">None yet.</p>'}</section>`;
+const me=()=>`<p class="nm">Kezia</p><section><h2>To a stranger</h2>${ed("intro","How you look to a stranger")}</section><section>${Object.keys(D.looks).map(k=>`<div class="cue" style="grid-template-columns:80px 1fr"><span class="k" style="text-transform:capitalize">${k}</span>${ed("looks."+k,k)}</div>`).join("")}</section>
+ <section><h2>What they want</h2>${D.goals.map((g,i)=>`<label class="chk"><input type="checkbox" data-a="goal" data-v="${i}" ${g.done?"checked":""}><span class="${g.done?"soft":""}">${esc(g.text)}</span></label>`).join("")}</section>
+ <section><h2>Secrets</h2>${D.secrets.map((s,i)=>ed(`secrets.${i}.text`,"Secret")).join("")}${b("addsecret","","Add a secret","txt")}</section>`;
+
+function draw(){const el=document.activeElement,f=el?.dataset||{},caret=el?.matches("textarea")&&[el.selectionStart,el.selectionEnd],keep=[...document.querySelectorAll(".scroll,.page,.side,.toc,.about")].map(e=>e.scrollTop);
+ $("#app").innerHTML=head()+(S.v==="B"?sheet(table):S.view==="sheet"?sheet():S.v==="A"?journal():web());
+ [...document.querySelectorAll(".scroll,.page,.side,.toc,.about")].forEach((e,i)=>e.scrollTop=keep[i]||0);
+ $(".switch").innerHTML=`<button data-a="var" data-v="-1" aria-label="Previous variant">←</button><b>${S.v}: ${V[S.v]}</b><button data-a="var" data-v="1" aria-label="Next variant">→</button><button data-a="data" data-v="">Data</button>`;
+ if(f.a)[...document.querySelectorAll(`[data-a="${f.a}"]`)].find(e=>(e.dataset.v||"")===(f.v||""))?.focus({preventScroll:true});else if(f.p){const e=$(`[data-p="${f.p}"]`);e?.focus({preventScroll:true});if(caret)e?.setSelectionRange?.(...caret)}}
+const focusOn=q=>{const e=$(q);if(e){e.focus();e.select?.()}};
+
+const shareText=who=>{const ok=D.pages.filter(p=>p.see==="party"||who==="dm"&&p.see==="dm");
+ return `Kezia\n${D.intro}\n\n${ok.map(p=>`${p.title} (${p.when})\n${p.text}`).join("\n\n")}${who==="dm"?`\n\nGoals\n${D.goals.map(g=>"- "+g.text+(g.done?" (done)":"")).join("\n")}\n\nSecrets, and who knows them\n${D.secrets.map(s=>`- ${s.text}: ${s.knownBy.map(i=>P(i).name).join(", ")||"nobody"}`).join("\n")}`:""}`};
+const shareBox=who=>{const hid=D.pages.filter(p=>!(p.see==="party"||who==="dm"&&p.see==="dm")).length;show(`<h2>Share Kezia's story</h2><div class="row" style="margin:12px 0">${b("share","party","For the party","btn",`aria-pressed="${who==="party"}"`)}${b("share","dm","For my DM","btn",`aria-pressed="${who==="dm"}"`)}</div><p class="soft">${hid?`Leaves out ${hid} page${hid>1?"s":""} they can't read${who==="party"?", and all secrets":""}.`:who==="party"?"Leaves out all secrets.":"Includes everything."}</p><pre>${esc(shareText(who))}</pre><div class="row">${b("copy",who,"Copy text","btn main")}${b("close","","Close")}</div>`)};
+const A={
+ var:v=>{const k=Object.keys(V);S.v=k[(k.indexOf(S.v)+ +v+k.length)%k.length];S.view="story";try{history.replaceState(null,"","?variant="+S.v)}catch{}},
+ view:v=>S.view=v,tab:v=>S.tab=v,page:v=>S.page=v,insp:()=>S.insp=!S.insp,
+ ask:()=>S.ask=(S.ask+1)%ASK.length,now:()=>S.now=(S.now+1)%NOW.length,
+ add:k=>{const p={id:uid(),kind:k,title:"",when:k==="diary"?"Session 5":"",who:[],see:"me",text:""};const last=D.pages.findLastIndex(x=>x.kind==="story");k==="story"?D.pages.splice(last+1,0,p):D.pages.push(p);S.page=p.id;return()=>focusOn(".ttl")},
+ addmoment:()=>{const f=A.add("diary");S.v="A";S.view="story";return f},
+ answer:()=>{const p=pg();p.text+=(p.text?"\n\n":"")+ASK[S.ask]+"\n";return()=>{const e=$(".body");e.focus();e.setSelectionRange(e.value.length,e.value.length);e.scrollIntoView({block:"end"})}},
+ person:id=>{const p=P(id);show(`<h2>${esc(p.name)}</h2><p class="soft">${esc(p.role)}</p><p class="read">${esc(p.note)}</p><p>You: ${FEEL[p.mine]}. Them: ${FEEL[p.theirs]}.</p><p style="margin:8px 0 16px">Knows: ${D.secrets.filter(s=>s.knownBy.includes(id)).map(s=>esc(s.text)).join("; ")||"none of your secrets"}.</p>${b("close","","Close")}`)},
+ here:id=>S.here=S.here.includes(id)?S.here.filter(x=>x!==id):[...S.here,id],
+ told:v=>{const[i,id]=v.split(":");D.secrets[i].knownBy.push(id);toast(`${P(id).name} knows now`)},
+ knows:v=>{const[i,id]=v.split(":"),s=D.secrets[i];s.knownBy=s.knownBy.includes(id)?s.knownBy.filter(x=>x!==id):[...s.knownBy,id]},
+ played:k=>{const had=S.insp;S.insp=true;toast(had?"You already have inspiration":`Inspiration for playing your ${k}, if your DM agrees`)},
+ roll:k=>{const n=1+Math.floor(Math.random()*20);toast(`${k}: ${n+SK[k]} (rolled ${n}, ${sg(SK[k])})`)},
+ read:k=>show(`<p class="read">${esc(D[k])}</p>${b("close","","Close")}`),say:i=>show(`<p class="read">“${esc(D.lines[i])}”</p>${b("close","","Close")}`),
+ addline:()=>{show(`<h2>Something Kezia would say</h2><input id="nl" aria-label="Line" style="width:100%;margin:12px 0"><div class="row">${b("saveline","","Add line","btn main")}${b("close","","Cancel")}</div>`);return()=>$("#nl").focus()},
+ saveline:()=>{const t=$("#nl").value.trim();if(t)D.lines.push(t);$("#dlg").close()},
+ sel:id=>S.sel=id,lens:v=>{S.lens=v;S.moment=""},moment:id=>{S.moment=S.moment===id?"":id;S.lens=""},clear:()=>{S.lens=S.moment=""},
+ goal:i=>D.goals[i].done=!D.goals[i].done,
+ addperson:()=>{const spots=[[50,20],[35,55],[65,55],[38,90],[90,48],[9,50]],t=spots[(D.people.length-5)%spots.length],p={id:uid(),name:"",role:"",mine:0,theirs:0,note:"",x:t[0],y:t[1]};D.people.push(p);S.sel=p.id;return()=>focusOn(".about .nm")},
+ addsecret:()=>{D.secrets.push({text:"",knownBy:[]});S.sel="me";return()=>focusOn(`[data-p="secrets.${D.secrets.length-1}.text"]`)},
+ share:v=>shareBox(v||"party"),copy:async who=>{try{await navigator.clipboard.writeText(shareText(who));toast("Copied")}catch{toast("Couldn't copy. Select the text instead.")}$("#dlg").close()},
+ data:()=>show(`<h2>Story data, shared by all three</h2><pre>${esc(JSON.stringify(D,null,1))}</pre>${b("close","","Close")}`),close:()=>$("#dlg").close()};
+const run=(a,v)=>{const after=A[a](v);draw();if(typeof after==="function")after()};
+let dragged=false;
+addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.matches("select,input"))return;if(dragged){dragged=false;return}run(t.dataset.a,t.dataset.v)});
+addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;const k=p.split("."),last=k.pop(),o=k.reduce((o,x)=>o[x],D);o[last]=typeof o[last]==="number"?+e.target.value:e.target.value;if(p.endsWith(".text")&&$("#named"))$("#named").innerHTML=namedList(pg())});
+addEventListener("change",e=>{const t=e.target;if(t.dataset.a)run(t.dataset.a,t.matches("select")?t.value:t.dataset.v);else if(t.matches("select[data-p]"))draw();
+ // Titles and names show elsewhere too. Later, so that a click that ended the edit still lands on its button.
+ else if(t.dataset.p)setTimeout(draw,200)});
+addEventListener("keydown",e=>{if(e.target.id==="nl"&&e.key==="Enter"&&!e.isComposing)return run("saveline");if(e.target.matches("input,textarea,select,[role=tab]")||$("#dlg").open)return;if(e.key==="ArrowLeft")run("var",-1);if(e.key==="ArrowRight")run("var",1)});
+addEventListener("pointerdown",e=>{dragged=false;const n=e.target.closest("[data-drag]");if(!n)return;const r=$(".map").getBoundingClientRect(),p=P(n.dataset.v),l=$(`[data-l="${p.id}"]`),sx=e.clientX,sy=e.clientY;
+ const mv=m=>{if(!dragged&&Math.hypot(m.clientX-sx,m.clientY-sy)<5)return;dragged=true;p.x=Math.min(93,Math.max(7,(m.clientX-r.left)/r.width*100));p.y=Math.min(92,Math.max(18,(m.clientY-r.top)/r.height*100));n.style.left=p.x+"%";n.style.top=p.y+"%";l.setAttribute("x2",p.x);l.setAttribute("y2",p.y)};
+ addEventListener("pointermove",mv);addEventListener("pointerup",()=>removeEventListener("pointermove",mv),{once:true});addEventListener("pointercancel",()=>removeEventListener("pointermove",mv),{once:true})});
+draw();
+</script></body></html>

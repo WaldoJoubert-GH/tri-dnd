@@ -1,3 +1,6 @@
+mod characters;
+mod media;
+mod pdf;
 mod shared;
 
 use tauri::{WebviewUrl, WebviewWindowBuilder};
@@ -15,6 +18,8 @@ pub fn run() {
         }
     }));
     builder
+        .manage(characters::Db::default())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -30,6 +35,20 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             shared::store::state_load,
             shared::store::state_save,
+            characters::character_list,
+            characters::character_create,
+            characters::character_read,
+            characters::character_save,
+            characters::character_delete,
+            characters::character_undelete,
+            characters::character_export,
+            characters::version_list,
+            characters::version_keep,
+            characters::version_restore,
+            characters::version_delete,
+            media::media_add,
+            media::media_read,
+            pdf::character_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

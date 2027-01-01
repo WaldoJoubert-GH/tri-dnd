@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE: throwaway UI exploration. State is in memory; reload resets it.
+     Question: does a turn-centred sheet, with skills nested under abilities, work at the table? -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character sheet prototype</title>
+<style>
+:root{
+  --lichen:#d5dfdc; --paper:#f3f7f5; --ink:#1c3038; --soft:#4b6168; --line:#adbfbb;
+  --plum:#6d2859; --plum-pale:#ead9e5; --ochre:#e3a72f; --moss:#2f6b4c; --rust:#a63d2a;
+}
+*{box-sizing:border-box;font-variant-numeric:lining-nums}
+body{margin:0;font-variant-numeric:lining-nums;background:var(--lichen);color:var(--ink);font:16px/1.45 "Gill Sans Nova","Gill Sans",Candara,"Trebuchet MS",sans-serif}
+button,input,textarea,select{font:inherit;font-variant-numeric:lining-nums;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h2{font-size:1.2rem} h3{font-size:1.05rem}
+.muted{color:var(--soft);font-size:.92rem}
+.num{font-variant-numeric:lining-nums tabular-nums}
+.btn{background:var(--paper);border:1.5px solid var(--ink);border-radius:5px;padding:5px 12px;min-height:36px}
+.btn:hover:not(:disabled){background:var(--ink);color:#fff}
+.btn.main{background:var(--plum);border-color:var(--plum);color:#fff}
+.btn.main:hover:not(:disabled){background:#4f1b40}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+header{background:var(--ink);color:#fff;padding:18px 26px;display:flex;flex-wrap:wrap;gap:14px 36px;align-items:center}
+header h1{font-size:2rem;line-height:1.1}
+header .muted{color:#bfd0cf}
+.facts{display:flex;gap:26px;margin-left:auto;flex-wrap:wrap}
+.fact b{display:block;font-size:1.5rem;line-height:1.1}
+.fact span{font-size:.9rem;color:#bfd0cf}
+.fact button{text-align:left}.fact button:hover b{color:var(--ochre)}
+
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 300px;gap:26px;padding:24px 26px;max-width:1500px;margin:auto;align-items:start}
+
+/* abilities */
+.ability{display:grid;grid-template-columns:66px 1fr;border-top:1.5px solid var(--line);padding:9px 0}
+.ability:first-of-type{border-top:0}
+.mod{font-size:2rem;line-height:1;color:var(--plum);font-weight:700}
+.mod:hover{color:var(--ink)}
+.mod small{display:block;font-size:.85rem;font-weight:400;color:var(--soft);margin-top:4px}
+.check{display:flex;width:100%;justify-content:space-between;padding:2px 7px;border-radius:4px}
+.check:hover{background:var(--paper)}
+.check.prof{font-weight:700}
+.check.prof span:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--moss);margin-right:7px}
+.check.name{font-size:1.05rem}
+
+/* turn tracker */
+.turn{background:var(--ink);color:#fff;border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:10px;align-items:stretch}
+.token{border-radius:7px;background:var(--ochre);color:var(--ink);padding:9px 12px}
+.token b{display:block}.token span{font-size:.88rem}
+.token.spent{background:transparent;color:#bfd0cf;box-shadow:inset 0 0 0 1.5px #5b737a}
+.token.spent b{text-decoration:line-through}
+.turn .btn{color:var(--ink)}.turn .btn:hover{background:var(--ochre);color:var(--ink)}
+.move{grid-column:1/-1;display:flex;gap:12px;align-items:center}
+.move input{flex:1;accent-color:var(--ochre);min-width:80px}
+
+nav{display:flex;gap:4px;margin:20px 0 6px;border-bottom:2px solid var(--ink);overflow-x:auto}
+nav button{padding:7px 15px;border-radius:6px 6px 0 0;flex:none}
+nav button[aria-selected=true]{background:var(--ink);color:#fff}
+.group{margin-top:16px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pips{display:inline-flex;gap:5px}
+.pip{width:22px;height:22px;border-radius:50%;border:2px solid var(--plum);background:var(--plum)}
+.pip.used{background:transparent}
+.slotrow{display:flex;gap:22px;flex-wrap:wrap;padding:10px 0}
+.slotrow>div{display:flex;gap:8px;align-items:center}
+textarea{width:100%;min-height:260px;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)}
+
+/* vitals */
+aside{display:grid;gap:22px}
+.hp{background:var(--paper);border-radius:10px;padding:16px}
+.hp .big{font-size:3.2rem;line-height:1;font-weight:700}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 12px;display:flex}
+.bar i{background:var(--moss);transition:width .25s}.bar i.low{background:var(--rust)}.bar i.temp{background:var(--ochre)}
+.hp .row{gap:6px}.hp .btn{padding:5px 8px}.hp input{width:52px;padding:5px 8px;border:1.5px solid var(--ink);border-radius:5px;background:#fff;min-height:36px}
+.conc{background:var(--plum-pale);border-radius:6px;padding:9px 12px;margin-top:12px}
+.death{margin-top:12px;border-top:1.5px solid var(--line);padding-top:10px}
+.cond{padding:3px 10px;border:1.5px solid var(--line);border-radius:14px;font-size:.92rem}
+.cond[aria-pressed=true]{background:var(--rust);border-color:var(--rust);color:#fff}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;text-align:center;padding:5px 2px;font-size:.92rem}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.log{list-style:none;margin:0;padding:0;max-height:380px;overflow:auto}
+.log li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.log b{font-size:1.45rem;line-height:1.2}
+.log li:first-child b{color:var(--plum);font-size:2rem}
+.log small{color:var(--soft);grid-column:1/-1}
+@media(max-width:1120px){main{grid-template-columns:260px minmax(0,1fr)}aside{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.log{max-height:170px}}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr);padding:16px}.abilities{grid-row:3}.facts{margin-left:0;gap:20px}header{padding:16px}.turn{grid-template-columns:repeat(3,1fr)}.turn>.btn{grid-column:1/-1;text-align:center}.token{padding:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- character data ----------
+const C={
+  name:"Maren Tollivar",line:"Level 5 human cleric",prof:3,ac:18,speed:30,maxHp:38,hitDie:8,
+  abil:{Strength:12,Dexterity:14,Constitution:14,Intelligence:10,Wisdom:18,Charisma:13},
+  saves:["Wisdom","Charisma"],trained:["Insight","Medicine","Perception","Religion"],
+  skills:{Strength:["Athletics"],Dexterity:["Acrobatics","Sleight of Hand","Stealth"],Constitution:[],
+    Intelligence:["Arcana","History","Investigation","Nature","Religion"],
+    Wisdom:["Animal Handling","Insight","Medicine","Perception","Survival"],
+    Charisma:["Deception","Intimidation","Performance","Persuasion"]},
+  attacks:[
+    {name:"Mace",hit:4,dmg:[1,6,1],type:"bludgeoning",note:"Melee, 5 ft"},
+    {name:"Light crossbow",hit:5,dmg:[1,8,2],type:"piercing",note:"Range 80/320 ft",ammo:true},
+  ],
+  // up = extra dice per slot level above the spell's own
+  spells:[
+    {name:"Sacred Flame",lvl:0,cost:"action",dmg:[2,8,0],type:"radiant",note:"60 ft, Dexterity save or take damage"},
+    {name:"Guidance",lvl:0,cost:"action",conc:true,note:"Touch, adds 1d4 to checks with a chosen skill"},
+    {name:"Healing Word",lvl:1,cost:"bonus",dmg:[2,4,4],up:2,type:"healing",note:"60 ft, one creature you can see"},
+    {name:"Cure Wounds",lvl:1,cost:"action",dmg:[2,8,4],up:2,type:"healing",note:"Touch"},
+    {name:"Guiding Bolt",lvl:1,cost:"action",hit:7,dmg:[4,6,0],up:1,type:"radiant",note:"120 ft, next attack on the target has advantage"},
+    {name:"Bless",lvl:1,cost:"action",conc:true,note:"30 ft, three creatures add 1d4 to attacks and saves"},
+    {name:"Shield of Faith",lvl:1,cost:"bonus",conc:true,note:"60 ft, +2 AC to one creature"},
+    {name:"Lesser Restoration",lvl:2,cost:"bonus",note:"Touch, ends one condition"},
+    {name:"Spirit Guardians",lvl:3,cost:"action",conc:true,dmg:[3,8,0],up:1,type:"radiant",note:"15 ft around you, Wisdom save for half"},
+    {name:"Revivify",lvl:3,cost:"action",note:"Touch, returns a creature dead for under a minute"},
+  ],
+  features:[["Channel Divinity","Turn undead, or heal or harm with a spark of divine power. Two uses; a short rest returns one."],
+    ["Sear Undead","Undead that fail against your Turn Undead also take radiant damage."],
+    ["Life Domain","Healing spells you cast with a slot restore extra hit points. Not yet included in the rolls here."],
+    ["Resourceful","You gain Heroic Inspiration after each long rest."]],
+};
+const COST={action:"Action",bonus:"Bonus action",reaction:"Reaction"};
+const CONDS=["Blinded","Charmed","Frightened","Grappled","Poisoned","Prone","Restrained","Stunned"];
+
+// ---------- state ----------
+const S={hp:27,temp:5,amt:"5",dice:5,cd:2,insp:true,slots:{1:4,2:3,3:2},max:{1:4,2:3,3:2},
+  used:{action:false,bonus:false,reaction:false},moved:0,tab:"Actions",mode:"normal",conds:[],conc:null,
+  ok:0,bad:0,log:[],cast:{},crit:null,
+  pack:[["Mace",1],["Light crossbow",1],["Bolts",20],["Scale mail",1],["Shield",1],["Potion of Healing",2],["Holy symbol",1],["Rations",6],["Rope, 50 ft",1]],
+  gold:64,notes:"The bell tower key belongs to the ferryman.\nAsk Osric about the drowned chapel."};
+
+const mod=a=>Math.floor((C.abil[a]-10)/2), sg=n=>(n<0?"−":"+")+Math.abs(n), d=n=>1+Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const log=(what,total,detail)=>{S.log.unshift({what,total,detail});S.log.length=Math.min(S.log.length,40)};
+function d20(what,bonus){
+  const a=d(20),b=d(20),two=S.mode!=="normal",n=!two?a:S.mode==="adv"?Math.max(a,b):Math.min(a,b);
+  log(what,n+bonus,`${two?`${a} and ${b}, kept ${n}`:`d20: ${n}`} ${sg(bonus)}${n===20?". Natural 20!":n===1?". Natural 1.":""}`);
+  S.mode="normal";return n;
+}
+function roll(what,[n,s,b]){const r=Array.from({length:n},()=>d(s)),t=r.reduce((x,y)=>x+y,0)+b;log(what,t,`${n}d${s}: ${r.join(", ")}${b?" "+sg(b):""}`);return t}
+const heal=n=>{if(S.hp===0&&n>0)S.ok=S.bad=0;S.hp=Math.min(C.maxHp,S.hp+n)};
+function hurt(n){
+  if(!n)return;
+  if(S.hp===0){S.bad=Math.min(3,S.bad+1);log("Hit while down","","One death save failure");return}
+  const t=Math.min(S.temp,n);S.temp-=t;S.hp=Math.max(0,S.hp-(n-t));
+  log("Damage taken",n,t?`${t} absorbed by temporary hit points`:"");
+  if(S.conc){ if(S.hp===0){log("Concentration ended","",S.conc);S.conc=null}
+    else{const dc=Math.min(30,Math.max(10,Math.floor(n/2)));S.concDc=dc} }
+}
+const amount=()=>Math.max(0,parseInt(S.amt)||0);
+
+const ACT={
+  check:(n,b)=>d20(n,+b),
+  tab:t=>S.tab=t, mode:m=>S.mode=m,
+  token:k=>S.used[k]=!S.used[k],
+  end:()=>{S.used={action:false,bonus:false,reaction:false};S.moved=0;S.crit=null;log("New turn","","Actions, reaction and movement restored")},
+  attack:i=>{const a=C.attacks[i];if(a.ammo){const q=S.pack.find(p=>p[0]==="Bolts");if(!q[1])return log("Out of bolts","","Add more in your pack");q[1]--}
+    S.used.action=true;S.crit=d20(a.name+" attack",a.hit)===20?a.name:null},
+  dmg:i=>{const a=C.attacks[i],c=S.crit===a.name;roll(`${a.name} ${a.type}${c?", critical":""}`,[a.dmg[0]*(c?2:1),a.dmg[1],a.dmg[2]]);S.crit=null},
+  cast:i=>{const s=C.spells[i],l=s.lvl?+(S.cast[i]||s.lvl):0;if(s.lvl&&!S.slots[l])return;
+    if(s.lvl)S.slots[l]--;S.used[s.cost]=true;
+    if(s.conc){S.conc=s.name;S.concDc=null}
+    let crit=false;log("Cast "+s.name,"",s.lvl?`Level ${l} slot spent`:"Cantrip");
+    if(s.hit)crit=d20(s.name+" attack",s.hit)===20;
+    if(s.dmg)roll(`${s.name} ${s.type}${crit?", critical":""}`,[(s.dmg[0]+(s.up||0)*(l-s.lvl))*(crit?2:1),s.dmg[1],s.dmg[2]])},
+  slot:(l,i)=>{S.slots[l]=+i<S.slots[l]?+i:+i+1},
+  cd:i=>S.cd=+i<S.cd?+i:+i+1,
+  hurt:()=>hurt(amount()), heal:()=>{heal(amount());log("Healed",amount(),"")}, temp:()=>S.temp=Math.max(S.temp,amount()),
+  concSave:()=>{const dc=S.concDc||10;d20(`Concentration save, DC ${dc}`,mod("Constitution"));
+    if(S.log[0].total<dc){log("Concentration ended","",S.conc);S.conc=null}S.concDc=null},
+  concDrop:()=>{S.conc=null;S.concDc=null},
+  death:()=>{const n=d(20);if(n===20){S.ok=S.bad=0;S.hp=1}else if(n===1)S.bad=Math.min(3,S.bad+2);else n>=10?S.ok++:S.bad++;
+    log("Death save",n,n===20?"Back up with 1 hit point":n===1?"Two failures":n>=10?"Success":"Failure")},
+  cond:c=>S.conds=S.conds.includes(c)?S.conds.filter(x=>x!==c):[...S.conds,c],
+  die:()=>{if(S.dice&&S.hp>0&&S.hp<C.maxHp){S.dice--;heal(Math.max(1,roll("Hit die",[1,C.hitDie,mod("Constitution")])))}},
+  short:()=>{S.cd=Math.min(2,S.cd+1);log("Short rest","","One Channel Divinity use returned. Spend hit dice to heal.")},
+  long:()=>{Object.assign(S,{hp:C.maxHp,temp:0,dice:5,cd:2,insp:true,slots:{...S.max},ok:0,bad:0,conc:null,concDc:null});log("Long rest","","Hit points, hit dice and spell slots restored")},
+  insp:()=>S.insp=!S.insp,
+  qty:(i,n)=>S.pack[i][1]=Math.max(0,S.pack[i][1]+ +n),
+  potion:i=>{if(S.pack[i][1]){S.pack[i][1]--;S.used.bonus=true;heal(roll("Potion of Healing",[2,4,2]))}},
+};
+
+// ---------- views ----------
+const b=(act,args,html,cls="btn",extra="")=>`<button class="${cls}" data-act="${act}" data-args="${esc(JSON.stringify(args))}" ${extra}>${html}</button>`;
+const pips=(act,max,left,pre,label)=>`<span class="pips">${Array.from({length:max},(_,i)=>b(act,[...pre,i],"","pip"+(i<left?"":" used"),`aria-label="${label} ${i+1}, ${i<left?"available":"spent"}"`)).join("")}</span>`;
+const item=(name,note,ctl)=>`<div class="item"><div><h3>${name}</h3><p class="muted">${note}</p></div><div class="row">${ctl}</div></div>`;
+
+const skillBonus=(s,a)=>mod(a)+(C.trained.includes(s)?C.prof:0);
+const abilities=()=>`<section class="abilities" aria-label="Abilities and skills">${Object.keys(C.abil).map(a=>{
+  const sv=C.saves.includes(a),sb=mod(a)+(sv?C.prof:0);
+  const line=(n,l,v,p)=>b("check",[n,v],`<span>${l}</span><span class="num">${sg(v)}</span>`,"check"+(p?" prof":""));
+  return `<div class="ability">${b("check",[a+" check",mod(a)],`${sg(mod(a))}<small>Score ${C.abil[a]}</small>`,"mod num",`aria-label="${a} check ${sg(mod(a))}"`)}
+  <div><h3 style="padding-left:7px">${a}</h3>${line(a+" save","Saving throw",sb,sv)}${C.skills[a].map(s=>line(s,s,skillBonus(s,a),C.trained.includes(s))).join("")}</div></div>`}).join("")}
+  <p class="muted">A green dot means proficient. Select any line to roll it.</p></section>`;
+
+const spellRow=(s,i)=>{const opts=[1,2,3].filter(l=>l>=s.lvl),l=+(S.cast[i]||s.lvl);
+  const ctl=(s.lvl?`<select class="btn" data-cast="${i}" aria-label="Slot level for ${s.name}">${opts.map(o=>`<option value="${o}" ${o===l?"selected":""}>Level ${o} (${S.slots[o]} left)</option>`).join("")}</select>`:"")
+    +b("cast",[i],"Cast","btn main",s.lvl&&!S.slots[l]?"disabled":"");
+  return item(s.name,`${COST[s.cost]}. ${s.note}${s.conc?". Concentration":""}`,ctl)};
+
+const TABS={
+  Actions:()=>`<div class="group"><h2>Attacks</h2>${C.attacks.map((a,i)=>item(a.name,`${a.note}. ${a.dmg[0]}d${a.dmg[1]} ${sg(a.dmg[2])} ${a.type}`,
+      b("attack",[i],`Attack ${sg(a.hit)}`,"btn main")+b("dmg",[i],S.crit===a.name?"Critical damage":"Damage"))).join("")}</div>
+    <div class="group"><h2>Cantrips</h2>${C.spells.map((s,i)=>s.lvl?"":spellRow(s,i)).join("")}</div>
+    <div class="group"><h2>Class actions</h2>${item("Channel Divinity","Action. Select a mark to spend or restore a use",pips("cd",2,S.cd,[],"Channel Divinity use"))}</div>`,
+  Spells:()=>`<div class="slotrow">${[1,2,3].map(l=>`<div><span>Level ${l}</span>${pips("slot",S.max[l],S.slots[l],[l],`Level ${l} slot`)}</div>`).join("")}</div>
+    <p class="muted">Save DC 15, spell attack +7</p>${[1,2,3].map(l=>`<div class="group"><h2>Level ${l}</h2>${C.spells.map((s,i)=>s.lvl===l?spellRow(s,i):"").join("")}</div>`).join("")}`,
+  Pack:()=>`<p style="margin-top:14px">${S.gold} gold pieces</p>${S.pack.map(([n,q],i)=>item(n,`Quantity ${q}`,
+    (n==="Potion of Healing"?b("potion",[i],"Drink","btn main",q?"":"disabled"):"")+b("qty",[i,-1],"−","btn",`aria-label="Remove one ${n}"`)+b("qty",[i,1],"+","btn",`aria-label="Add one ${n}"`))).join("")}`,
+  Features:()=>C.features.map(([n,t])=>item(n,t,"")).join(""),
+  Notes:()=>`<textarea data-notes aria-label="Notes">${esc(S.notes)}</textarea>`,
+};
+
+const vitals=()=>`<aside><section class="hp" aria-label="Hit points">
+  <div class="row" style="align-items:baseline"><span class="big num">${S.hp}</span><span>of ${C.maxHp} hit points${S.temp?`<br><b>${S.temp} temporary</b>`:""}</span></div>
+  <div class="bar"><i class="${S.hp<=C.maxHp/2?"low":""}" style="width:${S.hp/(C.maxHp+S.temp)*100}%"></i><i class="temp" style="width:${S.temp/(C.maxHp+S.temp)*100}%"></i></div>
+  <div class="row"><input type="number" min="0" data-amt value="${esc(S.amt)}" aria-label="Amount">${b("hurt",[],"Damage")}${b("heal",[],"Heal")}${b("temp",[],"Temp")}</div>
+  ${S.hp===0?`<div class="death"><h3>${S.bad>=3?"Dead":S.ok>=3?"Stable":"Dying"}</h3><p>${S.ok} of 3 successes, ${S.bad} of 3 failures</p>${S.ok<3&&S.bad<3?b("death",[],"Roll death save","btn main"):""}</div>`:""}
+  ${S.conc?`<div class="conc"><p>Concentrating on <b>${S.conc}</b></p><div class="row" style="margin-top:6px">${b("concSave",[],`Save, DC ${S.concDc||10}`,S.concDc?"btn main":"btn")}${b("concDrop",[],"End")}</div></div>`:""}
+  <div class="row" style="margin-top:14px">${b("die",[],`Spend hit die (${S.dice} left)`,"btn",!S.dice||!S.hp||S.hp===C.maxHp?"disabled":"")}${b("short",[],"Short rest")}${b("long",[],"Long rest")}</div></section>
+  <section><h2>Rolls</h2><div class="seg" role="group" aria-label="Next d20 roll">${[["dis","Disadvantage"],["normal","Normal"],["adv","Advantage"]].map(([m,l])=>b("mode",[m],l,"",`aria-pressed="${S.mode===m}"`)).join("")}</div>
+  <ul class="log" aria-live="polite">${S.log.map(r=>`<li><span>${r.what}</span><b class="num">${r.total}</b><small>${r.detail}</small></li>`).join("")||`<li><span class="muted">Select a skill, save or attack to roll.</span></li>`}</ul></section>
+  <section><h2 style="margin-bottom:8px">Conditions</h2><div class="row">${CONDS.map(c=>b("cond",[c],c,"cond",`aria-pressed="${S.conds.includes(c)}"`)).join("")}</div></section></aside>`;
+
+function render(){
+  const f=document.activeElement,key=f&&f.dataset?[f.dataset.act,f.dataset.args]:[],y=scrollY;
+  document.getElementById("app").innerHTML=`<header><div><h1>${C.name}</h1><p class="muted">${C.line}</p></div><div class="facts num">
+    <div class="fact"><b>${C.ac}</b><span>Armor class</span></div>
+    <div class="fact">${b("check",["Initiative",mod("Dexterity")],`<b>${sg(mod("Dexterity"))}</b><span>Roll initiative</span>`,"")}</div>
+    <div class="fact"><b>${C.speed} ft</b><span>Speed</span></div><div class="fact"><b>${sg(C.prof)}</b><span>Proficiency</span></div>
+    <div class="fact"><b>${10+skillBonus("Perception","Wisdom")}</b><span>Passive perception</span></div>
+    <div class="fact">${b("insp",[],`<b>${S.insp?"Ready":"None"}</b><span>Inspiration</span>`,"",`aria-pressed="${S.insp}"`)}</div></div></header>
+  <main>${abilities()}<section aria-label="Your turn"><div class="turn">
+    ${Object.keys(COST).map(k=>b("token",[k],`<b>${COST[k]}</b><span>${S.used[k]?"Spent":"Available"}</span>`,"token"+(S.used[k]?" spent":""),`aria-pressed="${S.used[k]}"`)).join("")}
+    ${b("end",[],"Next turn")}
+    <label class="move"><span>Movement</span><input type="range" min="0" max="${C.speed}" step="5" value="${S.moved}" data-move><output class="num">${C.speed-S.moved} ft left</output></label></div>
+    <nav role="tablist">${Object.keys(TABS).map(t=>b("tab",[t],t,"",`role="tab" aria-selected="${S.tab===t}"`)).join("")}</nav>
+    <div role="tabpanel" aria-label="${S.tab}">${TABS[S.tab]()}</div></section>${vitals()}</main>`;
+  if(key[0])[...document.querySelectorAll(`[data-act="${key[0]}"]`)].find(e=>e.dataset.args===key[1])?.focus({preventScroll:true});
+  scrollTo(0,y);
+}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(t){ACT[t.dataset.act](...JSON.parse(t.dataset.args));render()}});
+document.addEventListener("input",e=>{const t=e.target;
+  if("amt" in t.dataset)S.amt=t.value;
+  if("notes" in t.dataset)S.notes=t.value;
+  if("move" in t.dataset){S.moved=+t.value;t.nextElementSibling.textContent=`${C.speed-S.moved} ft left`}});
+document.addEventListener("change",e=>{if(e.target.dataset.cast){S.cast[e.target.dataset.cast]=e.target.value;render()}});
+render();
+</script>
+</body>
+</html>

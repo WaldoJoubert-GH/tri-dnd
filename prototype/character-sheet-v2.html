@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE v2: dense at-a-glance sheet with detail drawer. State is in memory; reload resets it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kezia, character sheet prototype</title>
+<style>
+:root{--bg:#d5dfdc;--paper:#f3f7f5;--ink:#1c3038;--soft:#4b6168;--line:#b4c5c1;--plum:#6d2859;--pale:#ead9e5;--ochre:#e3a72f;--moss:#2f6b4c;--rust:#a63d2a}
+*{box-sizing:border-box;font-variant-numeric:lining-nums tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Gill Sans Nova","Gill Sans",Candara,"Trebuchet MS",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--ochre);outline-offset:1px}
+h1,h2,h3,p{margin:0}h2{font-size:1.1rem}h3{font-size:1rem}.muted{color:var(--soft);font-size:.9rem}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.btn,input,select{background:#fff;border:1.5px solid var(--ink);border-radius:5px;padding:4px 10px;min-height:32px}
+.btn:hover:not(:disabled){background:var(--ink);color:#fff}.btn.main{background:var(--plum);border-color:var(--plum);color:#fff}.btn.main:hover:not(:disabled){background:#4f1b40}
+.link{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.link:hover{color:var(--plum);text-decoration-color:var(--plum)}
+header{background:var(--ink);color:#fff;padding:12px 22px 58px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.7rem;line-height:1.1}header .muted{color:#bfd0cf}header .row{margin-left:auto}header .btn{color:var(--ink)}
+.crest{width:46px;height:46px;border-radius:50%;background:var(--ochre);color:var(--ink);display:grid;place-items:center;font-size:1.6rem;font-weight:700}
+.wrap{max-width:1420px;margin:-46px auto 0;padding:0 22px 24px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.ab{background:var(--paper);border-radius:8px;overflow:hidden;border-bottom:4px solid var(--line)}.ab.prof{border-color:var(--moss)}
+.ab .top{display:grid;grid-template-columns:1fr auto;width:100%;padding:8px 12px 4px;align-items:center}.ab .top b{font-size:1.9rem;line-height:1.1;color:var(--plum)}
+.ab .top small{color:var(--soft);font-size:.88rem}.ab .top:hover,.ab .save:hover{background:var(--pale)}
+.ab .save{display:flex;justify-content:space-between;width:100%;padding:4px 12px;border-top:1px solid var(--line)}
+main{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:18px;margin-top:16px;align-items:start}
+.panel{background:var(--paper);border-radius:8px;padding:13px 15px}.stack{display:grid;gap:16px}
+.sk{display:grid;grid-template-columns:16px 1fr 36px 34px;align-items:center;padding:3px 0;border-bottom:1px solid #dbe5e2}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--soft)}.dot.on{background:var(--moss);border-color:var(--moss)}
+.sk .roll{font-weight:700;text-align:right;border-radius:4px;padding:1px 4px}.sk .roll:hover{background:var(--plum);color:#fff}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}.quick>*{padding:7px 10px;border-radius:7px;background:var(--pale)}
+.quick b{display:block;font-size:1.35rem;line-height:1.15}.quick span{font-size:.86rem}.quick button:hover{background:var(--ochre)}
+nav{display:flex;border-bottom:2px solid var(--ink);overflow-x:auto}nav button{padding:6px 13px;border-radius:6px 6px 0 0;flex:none}nav [aria-selected=true]{background:var(--ink);color:#fff}
+.chip{padding:2px 11px;border:1.5px solid var(--line);border-radius:14px}.chip[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}.chip.bad[aria-pressed=true]{background:var(--rust);border-color:var(--rust)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.item .link{font-weight:700}
+.g{margin-top:15px}.pips{display:inline-flex;gap:4px}.pip{width:19px;height:19px;border-radius:50%;border:2px solid var(--plum);background:var(--plum)}.pip.used{background:none}
+.big{font-size:2.7rem;line-height:1;font-weight:700}.bar{height:10px;border-radius:5px;background:var(--line);display:flex;overflow:hidden;margin:8px 0 10px}.bar i{background:var(--moss)}.bar .low{background:var(--rust)}.bar .t{background:var(--ochre)}
+.hp input{width:54px}.hp .btn{padding:4px 8px}.note{background:var(--pale);border-radius:6px;padding:8px 10px;margin-top:10px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;margin:7px 0}.seg button{text-align:center;padding:4px 0;font-size:.88rem}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.log{list-style:none;margin:0;padding:0;max-height:250px;overflow:auto}.log li{display:grid;grid-template-columns:1fr auto;padding:5px 0;border-bottom:1px solid var(--line)}.log b{font-size:1.25rem}.log li:first-child b{font-size:1.7rem;color:var(--plum)}.log small{grid-column:1/-1;color:var(--soft)}
+textarea{width:100%;min-height:240px;margin-top:12px;padding:10px;border:1.5px solid var(--line);border-radius:6px}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(370px,100%);background:var(--paper);border-left:6px solid var(--plum);padding:20px;overflow:auto;box-shadow:-12px 0 40px #1c303855;z-index:5}
+.drawer>*+*{margin-top:13px}.drawer h2{font-size:1.5rem}
+@media(max-width:1100px){main{grid-template-columns:250px minmax(0,1fr)}.rail{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media(max-width:720px){.wrap{padding:0 12px 20px}.strip{grid-template-columns:repeat(3,1fr)}main{grid-template-columns:minmax(0,1fr)}.left{grid-row:3}.quick{grid-template-columns:repeat(3,1fr)}header .row{margin-left:0}}
+</style></head><body><div id="app"></div>
+<script>
+const PB=3,MAX=50,AB={Strength:9,Dexterity:16,Constitution:14,Intelligence:18,Wisdom:14,Charisma:14};
+const SAVES=["Intelligence","Wisdom"],TRAINED=["Arcana","History"];
+const SKILLS={Acrobatics:"Dexterity","Animal Handling":"Wisdom",Arcana:"Intelligence",Athletics:"Strength",Deception:"Charisma",History:"Intelligence",Insight:"Wisdom",Intimidation:"Charisma",Investigation:"Intelligence",Medicine:"Wisdom",Nature:"Intelligence",Perception:"Wisdom",Performance:"Charisma",Persuasion:"Charisma",Religion:"Intelligence","Sleight of Hand":"Dexterity",Stealth:"Dexterity",Survival:"Wisdom"};
+const USES={Acrobatics:"Keep your footing, tumble or balance.","Animal Handling":"Calm, read or direct an animal.",Arcana:"Recall lore about magic and the planes.",Athletics:"Climb, jump, swim or wrestle.",Deception:"Make a lie convincing.",History:"Recall past events and peoples.",Insight:"Read someone's mood or intent.",Intimidation:"Pressure someone with threats.",Investigation:"Work something out from clues.",Medicine:"Diagnose illness or a cause of death.",Nature:"Recall lore about wild places and creatures.",Perception:"Notice something with your senses.",Performance:"Entertain an audience.",Persuasion:"Win someone over honestly.",Religion:"Recall lore about gods and rites.","Sleight of Hand":"Palm, plant or pick something unseen.",Stealth:"Move without being noticed.",Survival:"Track, forage and find your way."};
+// kind: attack | action | bonus | reaction
+const ACTS=[
+ {n:"Unarmed strike",k:"attack",hit:2,flat:0,type:"bludgeoning",r:"5 ft reach",t:"Hit someone with your body. Instead of dealing damage you can try to grapple them or shove them; they resist with a Strength or Dexterity save, DC 10."},
+ {n:"Pseudopod",k:"attack",hit:2,dmg:[1,8,2],type:"bludgeoning",r:"5 ft reach",t:"Lash out with a limb grown for the purpose."},
+ {n:"Shapechanger",k:"action",r:"Self",t:"Take the form of an object, or return to your true shape."},
+ {n:"Arcane Recovery",k:"action",use:1,r:"During a short rest",t:"Once per long rest, regain spent slots with levels adding up to 4 or less. Use it, then select the slots to restore on the Spells tab."}];
+const BASIC=["Dash","Disengage","Dodge","Help","Hide","Ready","Search","Study"];
+const SP=[
+ {n:"Fire Bolt",l:0,k:"action",hit:7,dmg:[2,10,0],type:"fire",r:"120 ft",t:"Hurl a mote of flame at a creature or object."},
+ {n:"Mage Hand",l:0,k:"action",r:"30 ft",t:"A floating hand carries or moves light things for you."},
+ {n:"Magic Missile",l:1,k:"action",dmg:[3,4,3],up:1,upb:1,type:"force",r:"120 ft",t:"Three darts that always hit. Each higher slot level adds a dart."},
+ {n:"Shield",l:1,k:"reaction",r:"Self",t:"When you are hit, gain 5 AC until your next turn."},
+ {n:"Detect Magic",l:1,k:"action",conc:1,r:"30 ft around you",t:"Sense nearby magic and its school."},
+ {n:"Misty Step",l:2,k:"bonus",r:"Self",t:"Teleport up to 30 ft to a space you can see."},
+ {n:"Web",l:2,k:"action",conc:1,r:"60 ft",t:"Sticky strands fill an area. Creatures inside make a Dexterity save or are restrained."},
+ {n:"Fireball",l:3,k:"action",dmg:[8,6,0],up:1,type:"fire",r:"150 ft",t:"An explosion with a 20 ft radius. Dexterity save for half damage."},
+ {n:"Counterspell",l:3,k:"reaction",r:"60 ft",t:"Interrupt a caster, who makes a Constitution save to keep the spell."},
+ {n:"Fly",l:3,k:"action",conc:1,r:"Touch",t:"A willing creature gains a 60 ft flying speed."},
+ {n:"Dimension Door",l:4,k:"action",r:"500 ft",t:"Teleport yourself and one willing creature."}];
+const KIND={attack:"Attack",action:"Action",bonus:"Bonus action",reaction:"Reaction"};
+const FILTERS={all:"All",attack:"Attacks",action:"Actions",bonus:"Bonus actions",reaction:"Reactions",limited:"Limited use"};
+const CONDS={Blinded:"You can't see. Your attacks have disadvantage and attacks against you have advantage.",Charmed:"You can't attack whoever charmed you.",Frightened:"Disadvantage on checks and attacks while the source is in sight.",Grappled:"Your speed is 0.",Invisible:"You can't be seen without special senses.",Poisoned:"Disadvantage on attacks and ability checks.",Prone:"You can crawl or stand up. Your attacks have disadvantage.",Restrained:"Speed 0, and your attacks have disadvantage.",Stunned:"You can't act, and you fail Strength and Dexterity saves."};
+const SLOTS={1:4,2:3,3:3,4:2};
+const S={hp:MAX,temp:0,amt:"5",dice:8,slots:{...SLOTS},rec:1,insp:false,mode:"normal",tab:"Actions",f:"all",q:"",conds:[],conc:null,dc:10,ok:0,bad:0,log:[],open:null,cast:{},crit:null,
+ extra:{Stealth:5},def:[],items:[["Spellbook",1,true],["Arcane focus",1,true],["Calligrapher's supplies",1,false],["Potion of Healing",2,false],["Rations",5,false]],gold:120,notes:""};
+const mod=a=>Math.floor((AB[a]-10)/2),sg=n=>(n<0?"−":"+")+Math.abs(n),d=n=>1+Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const x=n=>S.extra[n]||0,skill=s=>mod(SKILLS[s])+(TRAINED.includes(s)?PB:0)+x(s),save=a=>mod(a)+(SAVES.includes(a)?PB:0)+x(a+" save");
+const log=(w,t,i="")=>{S.log.unshift({w,t,i});S.log.length=Math.min(40,S.log.length)};
+function d20(w,b){const p=d(20),q=d(20),two=S.mode!=="normal",n=!two?p:S.mode==="adv"?Math.max(p,q):Math.min(p,q);log(w,n+b,(two?`${p} and ${q}, kept ${n}`:`d20: ${n}`)+" "+sg(b)+(n===20?". Natural 20!":""));S.mode="normal";return n}
+function roll(w,[n,s,b]){const r=Array.from({length:n},()=>d(s)),t=r.reduce((a,c)=>a+c,0)+b;log(w,t,`${n}d${s}: ${r.join(", ")}${b?" "+sg(b):""}`);return t}
+const amt=()=>Math.max(0,parseInt(S.amt)||0),heal=n=>{if(!S.hp&&n)S.ok=S.bad=0;S.hp=Math.min(MAX,S.hp+n)};
+const A={
+ check:(w,b)=>d20(w,b),mode:m=>S.mode=m,tab:t=>S.tab=t,filter:f=>S.f=f,open:(t,k)=>S.open=[t,k],close:()=>S.open=null,insp:()=>S.insp=!S.insp,
+ hurt:()=>{const n=amt();if(!n)return;if(!S.hp){S.bad=Math.min(3,S.bad+1);return log("Hit while down","","One death save failure")}
+  const t=Math.min(S.temp,n);S.temp-=t;S.hp=Math.max(0,S.hp-n+t);log("Damage taken",n,t?t+" absorbed by temporary hit points":"");
+  if(S.conc){if(!S.hp)S.conc=null;else S.dc=Math.min(30,Math.max(10,Math.floor(n/2)))}},
+ heal:()=>{if(amt()){heal(amt());log("Healed",amt())}},temp:()=>S.temp=Math.max(S.temp,amt()),
+ death:()=>{const n=d(20);if(n===20){S.hp=1;S.ok=S.bad=0}else if(n===1)S.bad=Math.min(3,S.bad+2);else n>9?S.ok++:S.bad++;log("Death save",n,n>9?"Success":"Failure")},
+ con:()=>{d20("Concentration save, DC "+S.dc,save("Constitution"));if(S.log[0].t<S.dc){log("Concentration ended","",S.conc);S.conc=null}S.dc=10},drop:()=>S.conc=null,
+ hit:i=>{S.crit=d20(ACTS[i].n+" attack",ACTS[i].hit)===20?i:null},
+ dmg:i=>{const a=ACTS[i],c=S.crit===i?2:1;a.dmg?roll(`${a.n} ${a.type}${c>1?", critical":""}`,[a.dmg[0]*c,a.dmg[1],a.dmg[2]]):log(a.n+" "+a.type,a.flat,"Fixed damage");S.crit=null},
+ rec:()=>S.rec=S.rec?0:1,
+ cast:i=>{const s=SP[i],l=s.l?+(S.cast[i]||s.l):0;if(l&&!S.slots[l])return;if(l)S.slots[l]--;if(s.conc){S.conc=s.n;S.dc=10}log("Cast "+s.n,"",l?`Level ${l} slot spent`:"Cantrip");
+  let c=1;if(s.hit&&d20(s.n+" attack",s.hit)===20)c=2;if(s.dmg){const u=l-s.l;roll(`${s.n} ${s.type}${c>1?", critical":""}`,[(s.dmg[0]+(s.up||0)*u)*c,s.dmg[1],s.dmg[2]+(s.upb||0)*u])}},
+ slot:(l,i)=>S.slots[l]=i<S.slots[l]?i:i+1,cond:c=>S.conds=S.conds.includes(c)?S.conds.filter(y=>y!==c):[...S.conds,c],
+ def:()=>{const e=document.querySelector("[data-new=def]").value.trim();if(e)S.def.push(e)},undef:i=>S.def.splice(i,1),
+ add:()=>{const e=document.querySelector("[data-new=item]").value.trim();if(e)S.items.push([e,1,false])},
+ equip:i=>S.items[i][2]=!S.items[i][2],qty:(i,n)=>{S.items[i][1]+=n;if(S.items[i][1]<1)S.items.splice(i,1)},
+ drink:i=>{heal(roll("Potion of Healing",[2,4,2]));A.qty(i,-1)},
+ die:()=>{if(S.dice&&S.hp&&S.hp<MAX){S.dice--;heal(Math.max(1,roll("Hit die",[1,6,mod("Constitution")])))}},
+ long:()=>{Object.assign(S,{hp:MAX,temp:0,dice:8,slots:{...SLOTS},rec:1,ok:0,bad:0,conc:null});log("Long rest","","Hit points, hit dice, spell slots and Arcane Recovery restored")}
+};
+const b=(a,args,h,c="btn",e="")=>`<button class="${c}" data-act="${a}" data-args="${esc(JSON.stringify(args))}" ${e}>${h}</button>`;
+const pips=(a,m,left,pre,label)=>`<span class="pips">${Array.from({length:m},(_,i)=>b(a,[...pre,i],"","pip"+(i<left?"":" used"),`aria-label="${label} ${i+1}, ${i<left?"available":"spent"}"`)).join("")}</span>`;
+const item=(name,note,ctl)=>`<div class="item"><div>${name}<p class="muted">${note}</p></div><div class="row">${ctl}</div></div>`;
+const dice=a=>a.dmg?`${a.dmg[0]}d${a.dmg[1]}${a.dmg[2]?" "+sg(a.dmg[2]):""} ${a.type}`:a.type?`${a.flat} ${a.type}`:"";
+const actCtl=(a,i)=>a.hit!==undefined?b("hit",[i],"Hit "+sg(a.hit),"btn main")+b("dmg",[i],S.crit===i?"Critical damage":"Damage"):a.use?pips("rec",1,S.rec,[],"Arcane Recovery use"):"";
+const actRow=(a,i)=>item(b("open",["act",i],a.n,"link"),[a.r,dice(a)].filter(Boolean).join(", "),actCtl(a,i));
+const castCtl=(s,i)=>{const l=+(S.cast[i]||s.l);return(s.l?`<select data-cast="${i}" aria-label="Slot level for ${s.n}">${[1,2,3,4].filter(o=>o>=s.l).map(o=>`<option value="${o}" ${o===l?"selected":""}>Level ${o}</option>`).join("")}</select>`:"")+b("cast",[i],"Cast","btn main",s.l&&!S.slots[l]?"disabled":"")};
+const spRow=(s,i)=>item(b("open",["spell",i],s.n,"link"),[KIND[s.k],s.r,dice(s),s.conc?"concentration":""].filter(Boolean).join(", "),castCtl(s,i));
+const group=(t,h)=>h?`<div class="g"><h2>${t}</h2>${h}</div>`:"";
+const FEAT=[["Shapechanger","Take an object's form, or return to your own."],["Arcane Recovery","Regain some spell slots on a short rest, once per long rest."],["Ritual casting","Cast ritual spells from your spellbook without spending a slot."]];
+const TABS={
+ Actions:()=>{const f=S.f;let h=`<div class="row" style="margin-top:11px">${Object.entries(FILTERS).map(([k,v])=>b("filter",[k],v,"chip",`aria-pressed="${f===k}"`)).join("")}</div>`;
+  if(f==="limited")return h+group("Limited use",actRow(ACTS[3],3));
+  for(const k of Object.keys(KIND))if(f==="all"||f===k)h+=group(FILTERS[k],ACTS.map((a,i)=>a.k===k?actRow(a,i):"").join("")+SP.map((s,i)=>s.k===k&&(k!=="action"||!s.l)||(k==="attack"&&s.hit)?(k==="action"&&s.hit?"":spRow(s,i)):"").join("")+(k==="action"?`<p class="muted" style="margin-top:8px">Anyone can also: ${BASIC.join(", ")}.</p>`:""));return h},
+ Spells:()=>`<div class="row" style="margin-top:11px;gap:16px">${Object.keys(SLOTS).map(l=>`<span class="row">Level ${l} ${pips("slot",SLOTS[l],S.slots[l],[+l],`Level ${l} slot`)}</span>`).join("")}</div><div class="row" style="margin-top:10px"><input data-q value="${esc(S.q)}" placeholder="Find a spell" aria-label="Find a spell"><span class="muted">Save DC 15, spell attack +7</span></div>
+  ${[0,1,2,3,4].map(l=>group(l?"Level "+l:"Cantrips",SP.map((s,i)=>s.l===l&&s.n.toLowerCase().includes(S.q.toLowerCase())?spRow(s,i):"").join(""))).join("")}`,
+ Inventory:()=>`<p style="margin-top:12px">${S.gold} gold pieces</p>${S.items.map(([n,q,e],i)=>item(`<h3>${esc(n)}</h3>`,"Quantity "+q,(n==="Potion of Healing"?b("drink",[i],"Drink","btn main"):b("equip",[i],e?"Equipped":"Equip","chip",`aria-pressed="${e}"`))+b("qty",[i,-1],"−","btn",`aria-label="Remove one ${esc(n)}"`)+b("qty",[i,1],"+","btn",`aria-label="Add one ${esc(n)}"`))).join("")}<div class="row g"><input data-new="item" aria-label="New item" placeholder="New item">${b("add",[],"Add item")}</div>`,
+ Features:()=>FEAT.map(([n,t])=>item(`<h3>${n}</h3>`,t,"")).join(""),
+ Notes:()=>`<textarea data-notes aria-label="Notes" placeholder="Allies, clues, things to remember">${esc(S.notes)}</textarea>`};
+const custom=n=>`<label class="row">Extra bonus <input type="number" style="width:70px" data-extra="${n}" value="${x(n)}"></label>`;
+const D={
+ skill:s=>{const a=SKILLS[s];return[s,`<p>${USES[s]}</p><div><div class="kv"><span>${a}</span><b>${sg(mod(a))}</b></div><div class="kv"><span>Proficiency</span><b>${TRAINED.includes(s)?sg(PB):"None"}</b></div><div class="kv"><span>Extra bonus</span><b>${sg(x(s))}</b></div></div>${custom(s)}${b("check",[s,skill(s)],`Roll ${sg(skill(s))}`,"btn main")}`]},
+ save:a=>[a+" save",`<div class="kv"><span>Ability</span><b>${sg(mod(a))}</b></div><div class="kv"><span>Proficiency</span><b>${SAVES.includes(a)?sg(PB):"None"}</b></div>${custom(a+" save")}${b("check",[a+" save",save(a)],`Roll ${sg(save(a))}`,"btn main")}`],
+ act:i=>[ACTS[i].n,`<p class="muted">${KIND[ACTS[i].k]}, ${ACTS[i].r}</p><p>${ACTS[i].t}</p><div class="row">${actCtl(ACTS[i],i)}</div>`],
+ spell:i=>[SP[i].n,`<p class="muted">${SP[i].l?"Level "+SP[i].l:"Cantrip"}, ${KIND[SP[i].k].toLowerCase()}, ${SP[i].r}</p><p>${SP[i].t}</p>${SP[i].conc?"<p>Needs concentration.</p>":""}<div class="row">${castCtl(SP[i],i)}</div>`],
+ conds:()=>["Conditions",Object.entries(CONDS).map(([c,t])=>`<div>${b("cond",[c],c,"chip bad",`aria-pressed="${S.conds.includes(c)}"`)}<p class="muted">${t}</p></div>`).join("")],
+ defs:()=>["Defenses",`<p>Record resistances, immunities and vulnerabilities.</p>${S.def.map((t,i)=>`<div class="kv"><span>${esc(t)}</span>${b("undef",[i],"Remove","link")}</div>`).join("")}<div class="row"><input data-new="def" aria-label="New defense" placeholder="Resistant to acid">${b("def",[],"Add")}</div>`]};
+function render(){
+ const f=document.activeElement,k=f?.dataset?.act&&[f.dataset.act,f.dataset.args],y=scrollY,dy=document.querySelector(".drawer")?.scrollTop||0,T=MAX+S.temp;
+ const [dt,db]=S.open?D[S.open[0]](S.open[1]):[];
+ document.getElementById("app").innerHTML=`<header><div class="crest" aria-hidden="true">K</div><div><h1>Kezia</h1><p class="muted">Aberration mimic, level 8 wizard</p></div><div class="row">${b("die",[],`Spend hit die (${S.dice} left)`,"btn",!S.dice||!S.hp||S.hp===MAX?"disabled":"")}${b("long",[],"Long rest")}</div></header>
+ <div class="wrap"><section class="strip" aria-label="Abilities and saves">${Object.keys(AB).map(a=>`<div class="ab${SAVES.includes(a)?" prof":""}">${b("check",[a+" check",mod(a)],`<span>${a}<br><small>Score ${AB[a]}</small></span><b>${sg(mod(a))}</b>`,"top")}${b("open",["save",a],`<span>Save</span><b>${sg(save(a))}</b>`,"save")}</div>`).join("")}</section>
+ <main><div class="stack left"><section class="panel"><h2>Skills</h2>${Object.keys(SKILLS).map(s=>`<div class="sk"><i class="dot${TRAINED.includes(s)?" on":""}" title="${TRAINED.includes(s)?"Proficient":"Not proficient"}"></i><span>${b("open",["skill",s],s,"link")}</span><span class="muted">${SKILLS[s].slice(0,3)}</span>${b("check",[s,skill(s)],sg(skill(s)),"roll",`aria-label="Roll ${s} ${sg(skill(s))}"`)}</div>`).join("")}</section>
+ <section class="panel"><h2>Passive senses</h2>${["Perception","Investigation","Insight"].map(s=>`<div class="kv"><span>${s}</span><b>${10+skill(s)}</b></div>`).join("")}<h2 class="g">Training</h2><div class="kv"><span>Weapons</span><span>Simple</span></div><div class="kv"><span>Tools</span><span>Calligrapher's supplies</span></div><div class="kv"><span>Armor</span><span>None</span></div><div class="kv"><span>Languages</span><span>None</span></div></section></div>
+ <section class="panel"><div class="quick"><div><b>13</b><span>Armor class</span></div>${b("check",["Initiative",3],"<b>+3</b><span>Roll initiative</span>","")}<div><b>15 ft</b><span>Speed</span></div><div><b>+3</b><span>Proficiency</span></div>${b("insp",[],`<b>${S.insp?"Ready":"None"}</b><span>Inspiration</span>`,"",`aria-pressed="${S.insp}"`)}</div>
+ <nav role="tablist">${Object.keys(TABS).map(t=>b("tab",[t],t,"",`role="tab" aria-selected="${S.tab===t}"`)).join("")}</nav><div role="tabpanel" aria-label="${S.tab}">${TABS[S.tab]()}</div></section>
+ <aside class="stack rail"><section class="panel hp" aria-label="Hit points"><div class="row"><span class="big">${S.hp}</span><span>of ${MAX} hit points${S.temp?`<br><b>${S.temp} temporary</b>`:""}</span></div><div class="bar"><i class="${S.hp<=MAX/2?"low":""}" style="width:${S.hp/T*100}%"></i><i class="t" style="width:${S.temp/T*100}%"></i></div>
+ <div class="row"><input type="number" min="0" data-amt value="${esc(S.amt)}" aria-label="Amount">${b("hurt",[],"Damage")}${b("heal",[],"Heal")}${b("temp",[],"Temp")}</div>
+ ${S.hp?"":`<div class="note"><b>${S.bad>2?"Dead":S.ok>2?"Stable":"Dying"}</b><p>${S.ok} of 3 successes, ${S.bad} of 3 failures</p>${S.ok<3&&S.bad<3?b("death",[],"Roll death save","btn main"):""}</div>`}
+ ${S.conc?`<div class="note"><p>Concentrating on <b>${S.conc}</b></p><div class="row">${b("con",[],"Save, DC "+S.dc)}${b("drop",[],"End")}</div></div>`:""}</section>
+ <section class="panel"><div class="kv"><h2>Conditions</h2>${b("open",["conds"],"Change","link")}</div><div class="row">${S.conds.map(c=>b("cond",[c],c,"chip bad",`aria-pressed="true" title="Remove"`)).join("")||'<span class="muted">None active</span>'}</div><div class="kv g"><h2>Defenses</h2>${b("open",["defs"],"Change","link")}</div><p class="${S.def.length?"":"muted"}">${S.def.map(esc).join(", ")||"None recorded"}</p></section>
+ <section class="panel"><h2>Rolls</h2><div class="seg">${[["dis","Disadvantage"],["normal","Normal"],["adv","Advantage"]].map(([m,l])=>b("mode",[m],l,"",`aria-pressed="${S.mode===m}"`)).join("")}</div><ul class="log" aria-live="polite">${S.log.map(r=>`<li><span>${r.w}</span><b>${r.t}</b><small>${r.i}</small></li>`).join("")||'<li class="muted">Select any bonus to roll it.</li>'}</ul></section></aside></main></div>
+ ${S.open?`<aside class="drawer" role="dialog" aria-label="${dt}"><div class="kv"><h2>${dt}</h2>${b("close",[],"Close")}</div>${db}</aside>`:""}`;
+ if(k)([...document.querySelectorAll(`[data-act="${k[0]}"]`)].find(e=>e.dataset.args===k[1]))?.focus({preventScroll:true});
+ const dr=document.querySelector(".drawer");if(dr){dr.scrollTop=dy;if(k&&k[0]==="open")dr.querySelector("[data-act=close]").focus()}scrollTo(0,y)}
+const run=(a,args)=>{A[a](...args);render()};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(t)run(t.dataset.act,JSON.parse(t.dataset.args))});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open)run("close",[])});
+document.addEventListener("input",e=>{const t=e.target,s=t.dataset;if("amt"in s)S.amt=t.value;if("notes"in s)S.notes=t.value;if("q"in s){S.q=t.value;render();const q=document.querySelector("[data-q]");q.focus();q.setSelectionRange(S.q.length,S.q.length)}});
+document.addEventListener("change",e=>{const t=e.target,s=t.dataset;if(s.cast){S.cast[s.cast]=t.value;render()}if(s.extra){S.extra[s.extra]=parseInt(t.value)||0;render()}});
+render();
+</script></body></html>

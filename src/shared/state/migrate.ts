@@ -3,6 +3,8 @@
 export type Persisted = {
   /** The version that last ran. */
   lastVersion?: string;
+  /** Light or dark; follows the system when unset. */
+  theme?: "light" | "dark";
 };
 
 export const defaults = (): Persisted => ({});
@@ -12,5 +14,6 @@ export function migrate(raw: any): Persisted {
   return {
     ...defaults(),
     ...(typeof raw.lastVersion === "string" ? { lastVersion: raw.lastVersion } : {}),
+    ...(raw.theme === "light" || raw.theme === "dark" ? { theme: raw.theme } : {}),
   };
 }

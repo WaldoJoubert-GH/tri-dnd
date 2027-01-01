@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: what should a character exported as a PDF look like?
+     Three variants on ?variant=A|B|C, drawn from the app's real rules code. Nothing is saved.
+     Run: bun dev, then open http://localhost:1440/prototype/pdf-export/index.html -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF export prototype</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <form id="bar"></form>
+    <div id="doc"></div>
+    <nav id="switch" aria-label="Variant"></nav>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

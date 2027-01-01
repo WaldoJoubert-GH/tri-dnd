@@ -4,6 +4,7 @@
 import { createSignal } from "solid-js";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { openSheet } from "../modules/characters/sheet";
 import { flushState } from "../shared/state/state";
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
@@ -63,6 +64,7 @@ export async function installUpdate() {
   if (!update) return;
   try {
     await flushState();
+    if (!(await (openSheet()?.flush() ?? true))) throw new Error("the open sheet couldn't be saved");
     await update.install(); // Windows: the installer quits the app itself
     await relaunch();
   } catch (e) {

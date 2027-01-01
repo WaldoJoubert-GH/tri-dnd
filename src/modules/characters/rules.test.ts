@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { test } from "bun:test";
+import {
+  characterSlots,
+  clamp,
+  formatDice,
+  heal,
+  longRest,
+  parseDice,
+  passive,
+  proficiency,
+  rollD20,
+  rollDice,
+  saveBonus,
+  shortRest,
+  skillBonus,
+  slotsFor,
+  spellAttack,
+  spellDc,
+  spellDice,
+  takeDamage,
+} from "./rules";
+import { blank, kezia } from "./starters";
+
+const seq =
+  (...n: number[]) =>
+  () =>
+    n.shift()!;
+
+test("Kezia's numbers match her sheet", () => {
+  const c = kezia();
+  assert.equal(skillBonus(c, "Arcana"), 7);
+  assert.equal(skillBonus(c, "Athletics"), -1);
+  assert.equal(skillBonus(c, "Stealth"), 8);
+  assert.equal(saveBonus(c, "int"), 7);
+  assert.equal(saveBonus(c, "wis"), 5);
+  assert.deepEqual(
+    ["Perception", "Investigation", "Insight"].map((s) => passive(c, s)),
+    [12, 14, 12],
+  );
+  assert.equal(spellAttack(c), 7);
+  assert.equal(spellDc(c), 15);
+});
+test("proficiency grows every four levels", () => {
+  assert.deepEqual([1, 4, 5, 8, 9, 17, 20].map(proficiency), [2, 2, 3, 3, 4, 6, 6]);
+});
+test("spell slots", () => {
+  assert.deepEqual(slotsFor("full", 8), [4, 3, 3, 2]);
+  assert.deepEqual(slotsFor("half", 5), [4, 2]);
+  assert.deepEqual(slotsFor("none", 5), []);
+  for (let l = 1; l <= 20; l++) assert.ok(slotsFor("full", l) && slotsFor("half", l));
+});
+test("dice notation", () => {
+  assert.deepEqual(parseDice(" 2d6 + 3"), { count: 2, sides: 6, bonus: 3 });
+  assert.deepEqual(parseDice("d8"), { count: 1, sides: 8, bonus: 0 });
+  assert.deepEqual(parseDice("0"), { count: 0, sides: 0, bonus: 0 });
+  for (const bad of ["", "two", "1d0", "1d8+"]) assert.equal(parseDice(bad), null);
+  assert.equal(formatDice({ count: 1, sides: 8, bonus: -1 }), "1d8−1");
+});
+test("higher slots and cantrip scaling", () => {
+  assert.equal(spellDice({ level: 1, dice: "3d4+3", perLevel: "1d4+1" }, 3, 8)!.bonus, 5);
+  assert.equal(spellDice({ level: 3, dice: "8d6", perLevel: "1d6" }, 4, 8)!.count, 9);
+  assert.equal(spellDice({ level: 0, dice: "1d10", perLevel: "" }, 0, 8)!.count, 2);
+});
+test("rolls", () => {
+  assert.equal(rollD20(3, "advantage", seq(0.1, 0.95)).total, 23);
+  assert.equal(rollD20(3, "disadvantage", seq(0.1, 0.95)).total, 6);
+  assert.equal(rollDice({ count: 1, sides: 8, bonus: 2 }, true, seq(0, 0.99)).total, 11);
+  assert.equal(rollDice({ count: 1, sides: 4, bonus: -3 }, false, seq(0)).total, 0);
+});
+test("damage takes temporary hit points first and sets the concentration DC", () => {
+  const c = { ...blank(), maxHp: 50, hp: 50, temp: 5, concentration: "Fly" };
+  assert.equal(takeDamage(c, 30), 5);
+  assert.deepEqual([c.hp, c.temp, c.concentrationDc], [25, 0, 15]);
+  takeDamage(c, 40);
+  assert.deepEqual([c.hp, c.concentration, c.deathBad], [0, null, 0]);
+  takeDamage(c, 3);
+  assert.equal(c.deathBad, 1);
+  heal(c, 4);
+  assert.deepEqual([c.hp, c.deathBad], [4, 0]);
+  takeDamage(c, 60);
+  assert.equal(c.deathBad, 3);
+});
+test("rests", () => {
+  const c = kezia();
+  c.hp = 1;
+  c.slotsUsed = [4, 3];
+  c.resources[0].used = 1;
+  shortRest(c);
+  assert.equal(c.resources[0].used, 1);
+  longRest(c);
+  assert.deepEqual([c.hp, c.slotsUsed.length, c.resources[0].used], [50, 0, 0]);
+});
+test("clamp after lowering level", () => {
+  const c = kezia();
+  Object.assign(c, { level: 1, maxHp: 8, slotsUsed: [4, 3, 3, 2], hitDiceUsed: 7 });
+  clamp(c);
+  assert.deepEqual([c.hp, c.slotsUsed, c.hitDiceUsed], [8, [2], 1]);
+});
+test("extra bonuses reach every derived number", () => {
+  const c = kezia();
+  Object.assign(c.bonuses, { proficiency: 1, spellDc: 2, "passive:Insight": 5, "slot:1": -1, "slot:5": 1 });
+  assert.deepEqual([skillBonus(c, "Arcana"), spellAttack(c), spellDc(c), passive(c, "Insight")], [8, 8, 18, 17]);
+  assert.deepEqual(characterSlots(c), [3, 3, 3, 2, 1]);
+});

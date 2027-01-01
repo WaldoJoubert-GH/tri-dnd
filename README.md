@@ -1,6 +1,6 @@
 # tri-dnd
 
-A desktop app on the same stack as tri-code: Tauri 2 (Rust), SolidJS, TypeScript, Vite and Bun. For now it is a blank window with saved state, self-update and an in-app changelog.
+A desktop app on the same stack as tri-code: Tauri 2 (Rust), SolidJS, TypeScript, Vite and Bun. It keeps D&D character sheets, with saved state, self-update and an in-app changelog.
 
 ## Development
 
@@ -14,9 +14,27 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 The dev server uses port 1440, so it runs beside tri-code's (1420).
 
+## Characters
+
+`src/modules/characters/` is the sheet: `rules.ts` has the game's sums, `sheet.ts` the open character with its rolls and autosave, `icons.ts` which icon stands for what, and the `.tsx` files the screens.
+
+`src-tauri/src/characters.rs` keeps the characters in SQLite, in the app's data folder (`%APPDATA%\dev.tridnd.desktop` on Windows): `characters.db`, or `characters.dev.db` in dev builds. Tokens and backgrounds are files in `media` beside it (`media.dev`), which `media.rs` keeps and a sheet names; ones no sheet or earlier version names are deleted at startup. A sheet is stored as JSON, so a new field needs no migration: add it to `Character` in `types.ts` and to `blank()` in `starters.ts`, which fills it in for sheets saved before it.
+
+`library.ts` fills a sheet in from a species, class and background, and `LibraryPanel.tsx` is where spells, weapons, gear, feats and features are looked up. Both read `srd.json`, the 2024 free rules from [Open5e](https://open5e.com), which ships with the app so it works offline. To update it, run `bun scripts/open5e.ts`; don't edit it by hand. The script also corrects what Open5e gets wrong, such as which spells roll an attack.
+
+`srd.json` is from the System Reference Document 5.2 by Wizards of the Coast LLC, available at [dndbeyond.com/srd](https://www.dndbeyond.com/srd) under the [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/legalcode). Add only content with a licence that allows it: books that aren't in the SRD can't ship with the app.
+
+`PdfPanel.tsx` saves a sheet as a PDF. `PdfPages.tsx` draws it as A4 pages, filled by measuring, and `src-tauri/src/pdf.rs` has the webview print them to a file. Only Windows can do that; elsewhere the system's print window opens, which can save a PDF too. Every PDF has to keep the credit for the free rules on its last page. `prototype/pdf-export/` has the designs it was picked from.
+
+`story.ts` has who a character is: the people they know, their secrets and their journal's pages. `Roleplay.tsx` is the tab for playing, `Journal.tsx` the page for writing, and `StoryWindows.tsx` the windows both open. A page is private unless it's set to be shared, and sharing with the party never includes secrets. `prototype/roleplay.html` has the designs they were picked from.
+
+`lucide-solid` is pinned to 1.91.0. That release has no types for some icons, such as `trash-2` and `history`; pick another icon when TypeScript can't find one.
+
+A character's look (`look.ts`, `Backdrop.tsx`, `AppearancePanel.tsx`) follows tri-code's project appearance. `src/shared/backdrop.ts`, which draws the effects, and `animated.ts` are copied from there. The effects are ported from [Zeron](https://github.com/zeronsh/zeron) under the MIT licence in that file.
+
 ## State
 
-`src/shared/state/state.ts` holds one Solid store. Any change is saved, debounced, to `state.json` in the app's config folder (`state.dev.json` in dev builds). To save something new, add it to `Persisted`, `defaults` and `migrate` in `src/shared/state/migrate.ts`; anything `migrate` doesn't return is dropped.
+`src/shared/state/state.ts` holds one Solid store for settings. Any change is saved, debounced, to `state.json` in the app's config folder (`state.dev.json` in dev builds). To save something new, add it to `Persisted`, `defaults` and `migrate` in `src/shared/state/migrate.ts`; anything `migrate` doesn't return is dropped.
 
 `src-tauri/src/shared/store.rs` writes the file so that a power cut can't tear it, keeps a backup, and moves an unreadable file aside instead of overwriting it.
 
@@ -33,7 +51,7 @@ git push --follow-tags
 
 The first release is already version 0.1.0, so tag it directly: `git tag -a v0.1.0 -m v0.1.0`.
 
-Installed copies check the latest release's `latest.json` at startup and every 6 hours, download a newer version in the background, and show "↻ Restart to update" in the bottom corner. Click the version there to check now and read the changelog. Dev builds never update.
+Installed copies check the latest release's `latest.json` at startup and every 6 hours, download a newer version in the background, and show "Restart to update" in the bottom corner. Click the version there to check now and read the changelog. Dev builds never update.
 
 This needs:
 
