@@ -1,3 +1,4 @@
+import { readDice } from "../dice/style";
 import { colorOf, readLook } from "./look";
 import { clamp } from "./rules";
 import { blank } from "./starters";
@@ -25,6 +26,7 @@ export function complete(json: string): Character {
     bonuses: { ...raw.bonuses },
     token: typeof raw.token === "string" ? raw.token : "",
     look: readLook(raw.look),
+    dice: readDice(raw.dice),
     story: readStory(raw.story),
   };
   c.color = colorOf(c.color);

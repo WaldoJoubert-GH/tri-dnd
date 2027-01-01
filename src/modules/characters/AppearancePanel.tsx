@@ -25,14 +25,14 @@ import { ACCENTS, BACKGROUNDS, CLEAR_MAX, type Corners, DIM_MAX, type Look, type
 import { BACKGROUND_TYPES, addBackground, loadBackground, stillUrl } from "./media";
 import { useSheet } from "./sheet";
 
-const Part = (props: ParentProps<{ title: string; icon: Icon }>) => (
+export const Part = (props: ParentProps<{ title: string; icon: Icon }>) => (
   <section class="grid gap-2.5">
     <h3 class="flex items-center gap-1.5 font-semibold"><Glyph icon={props.icon} />{props.title}</h3>
     {props.children}
   </section>
 );
 
-const Slider = (props: { label: string; value: number; max: number; min?: number; onChange: (n: number) => void }) => (
+export const Slider = (props: { label: string; value: number; max: number; min?: number; onChange: (n: number) => void }) => (
   <label class="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2">
     {props.label}
     <input type="range" class="w-full accent-primary" min={props.min ?? 0} max={props.max} step="5" value={props.value} onInput={(e) => props.onChange(Number(e.currentTarget.value))} />

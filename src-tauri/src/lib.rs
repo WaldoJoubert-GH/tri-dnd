@@ -1,3 +1,4 @@
+mod books;
 mod characters;
 mod media;
 mod pdf;
@@ -46,6 +47,9 @@ pub fn run() {
             characters::version_keep,
             characters::version_restore,
             characters::version_delete,
+            books::book_list,
+            books::book_save,
+            books::book_delete,
             media::media_add,
             media::media_read,
             pdf::character_pdf,

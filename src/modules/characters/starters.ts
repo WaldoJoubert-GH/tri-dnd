@@ -1,4 +1,5 @@
 // A blank character, and the example one with its spells.
+import { plainDice } from "../dice/style";
 import { DEFAULT_COLOR, plain } from "./look";
 import { blankStory } from "./story";
 import type { Character, Spell } from "./types";
@@ -14,6 +15,7 @@ export const blank = (): Character => ({
   color: DEFAULT_COLOR,
   token: "",
   look: plain(),
+  dice: plainDice(),
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   saveProf: [],
   skillProf: [],

@@ -3,15 +3,15 @@ import { test } from "bun:test";
 import {
   characterSlots,
   clamp,
+  d20Dice,
   formatDice,
   heal,
   longRest,
   parseDice,
   passive,
   proficiency,
-  rollD20,
-  rollDice,
   saveBonus,
+  score,
   shortRest,
   skillBonus,
   slotsFor,
@@ -21,11 +21,6 @@ import {
   takeDamage,
 } from "./rules";
 import { blank, kezia } from "./starters";
-
-const seq =
-  (...n: number[]) =>
-  () =>
-    n.shift()!;
 
 test("Kezia's numbers match her sheet", () => {
   const c = kezia();
@@ -63,10 +58,14 @@ test("higher slots and cantrip scaling", () => {
   assert.equal(spellDice({ level: 0, dice: "1d10", perLevel: "" }, 0, 8)!.count, 2);
 });
 test("rolls", () => {
-  assert.equal(rollD20(3, "advantage", seq(0.1, 0.95)).total, 23);
-  assert.equal(rollD20(3, "disadvantage", seq(0.1, 0.95)).total, 6);
-  assert.equal(rollDice({ count: 1, sides: 8, bonus: 2 }, true, seq(0, 0.99)).total, 11);
-  assert.equal(rollDice({ count: 1, sides: 4, bonus: -3 }, false, seq(0)).total, 0);
+  const d = (sides: number, count: number) => ({ sides, count });
+  assert.deepEqual(score([d20Dice("advantage")], 3, [[3, 20]]), { natural: 20, total: 23, detail: "3 and 20, kept 20 +3, natural 20" });
+  assert.deepEqual(score([d20Dice("disadvantage")], 3, [[3, 20]]), { natural: 3, total: 6, detail: "3 and 20, kept 3 +3" });
+  assert.deepEqual(score([d20Dice("normal")], -3, [[1]]), { natural: 1, total: -2, detail: "d20: 1 −3" });
+  assert.equal(score([d(8, 2)], 2, [[1, 8]]).total, 11);
+  assert.equal(score([d(4, 1)], -3, [[1]]).total, 0);
+  assert.deepEqual(score([d(20, 2), d(6, 2)], 1, [[20, 4], [1, 3]]), { natural: 0, total: 29, detail: "2d20: 20, 4 + 2d6: 1, 3 +1" });
+  assert.deepEqual(score([], 4, []), { natural: 0, total: 4, detail: "Fixed" });
 });
 test("damage takes temporary hit points first and sets the concentration DC", () => {
   const c = { ...blank(), maxHp: 50, hp: 50, temp: 5, concentration: "Fly" };

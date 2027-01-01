@@ -38,6 +38,9 @@ const MIGRATIONS: &[&str] = &["
         created_at INTEGER NOT NULL
     );
     CREATE INDEX versions_character ON versions(character_id);
+", "
+    -- Rules the player added (books.rs).
+    CREATE TABLE books (key TEXT PRIMARY KEY, data TEXT NOT NULL);
 "];
 
 /// Opened by the first command, so a problem with the file reaches the page instead of stopping the app.
@@ -80,9 +83,9 @@ pub struct Version {
     created_at: i64,
 }
 
-type Res<T> = Result<T, String>;
+pub type Res<T> = Result<T, String>;
 
-fn err(e: impl std::fmt::Display) -> String {
+pub fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
@@ -97,7 +100,7 @@ fn file(app: &AppHandle) -> Res<PathBuf> {
     Ok(dir.join(if cfg!(debug_assertions) { "characters.dev.db" } else { "characters.db" }))
 }
 
-fn prepare(mut db: Connection) -> Res<Connection> {
+pub fn prepare(mut db: Connection) -> Res<Connection> {
     db.pragma_update(None, "foreign_keys", true).map_err(err)?;
     let at: usize = db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).map_err(err)? as usize;
     if at > MIGRATIONS.len() {
@@ -112,7 +115,7 @@ fn prepare(mut db: Connection) -> Res<Connection> {
     Ok(db)
 }
 
-fn with<T>(app: &AppHandle, state: &Db, run: impl FnOnce(&mut Connection) -> Res<T>) -> Res<T> {
+pub fn with<T>(app: &AppHandle, state: &Db, run: impl FnOnce(&mut Connection) -> Res<T>) -> Res<T> {
     let mut slot = state.0.lock().unwrap_or_else(|e| e.into_inner());
     if slot.is_none() {
         let db = prepare(Connection::open(file(app)?).map_err(err)?)?;

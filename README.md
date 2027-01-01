@@ -22,9 +22,20 @@ The dev server uses port 1440, so it runs beside tri-code's (1420).
 
 `library.ts` fills a sheet in from a species, class and background, and `LibraryPanel.tsx` is where spells, weapons, gear, feats and features are looked up. Both read `srd.json`, the 2024 free rules from [Open5e](https://open5e.com), which ships with the app so it works offline. To update it, run `bun scripts/open5e.ts`; don't edit it by hand. The script also corrects what Open5e gets wrong, such as which spells roll an attack.
 
+Books the player adds sit beside the free rules in `LibraryPanel.tsx`; `BooksPanel.tsx` manages them and `books.rs` keeps them in the characters' database. `library.ts` doesn't use them: filling a sheet in needs the 2024 rules' classes. They come from two places:
+
+- Files of the [Aurora](https://aurorabuilder.com/documentation/) character builder that the player picks, read by `aurora.ts`. Spells, weapons, gear, magic items and feats are kept; classes, species and backgrounds are skipped. Don't add links to Aurora's content indexes or ship anything from them: they hold the text of books that aren't openly licensed.
+- Open5e, for the books in `OFFERS` in `books.ts`, downloaded when the player asks. They aren't shipped because most are under the OGL, whose terms would then apply to the app. `open5e.ts` turns Open5e's answers into entries, for these and for `scripts/open5e.ts`.
+
+An entry added to a sheet from one of these ends with the book it's from and its licence, as the licences ask for credit.
+
 `srd.json` is from the System Reference Document 5.2 by Wizards of the Coast LLC, available at [dndbeyond.com/srd](https://www.dndbeyond.com/srd) under the [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/legalcode). Add only content with a licence that allows it: books that aren't in the SRD can't ship with the app.
 
 `PdfPanel.tsx` saves a sheet as a PDF. `PdfPages.tsx` draws it as A4 pages, filled by measuring, and `src-tauri/src/pdf.rs` has the webview print them to a file. Only Windows can do that; elsewhere the system's print window opens, which can save a PDF too. Every PDF has to keep the credit for the free rules on its last page. `prototype/pdf-export/` has the designs it was picked from.
+
+Every roll throws 3D dice over the sheet. `sheet.ts` asks for dice, waits for them to land and adds them up with `score` in `rules.ts`; only one roll runs at a time, and starting another, leaving the sheet or quitting lands it at once. `DiceLayer.tsx` shows the dice and results, `DiceMenu.tsx` is the button at the bottom left, and `DicePanel.tsx` changes how they look.
+
+`src/modules/dice/` is the dice themselves. `physics.ts` tumbles them with [Rapier](https://rapier.rs), and the face that lands up is the roll: nothing is decided beforehand. `tray.ts` draws them with [three.js](https://threejs.org), on `shapes.ts` and `material.ts`. `style.ts` is a character's dice look, saved as `dice` in the sheet; `settings.ts` is what's kept per computer. Both libraries load when a sheet opens. Without WebGL, or for dice that don't exist such as a d3, `pool.ts` rolls plain numbers. Keep the shader in `material.ts` cheap to compile: loops over computed noise froze the window for seconds on Windows. `prototype/dice-v2.html` has the design it was built from.
 
 `story.ts` has who a character is: the people they know, their secrets and their journal's pages. `Roleplay.tsx` is the tab for playing, `Journal.tsx` the page for writing, and `StoryWindows.tsx` the windows both open. A page is private unless it's set to be shared, and sharing with the party never includes secrets. `prototype/roleplay.html` has the designs they were picked from.
 

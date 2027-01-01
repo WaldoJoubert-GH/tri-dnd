@@ -13,7 +13,7 @@ import Plus from "lucide-solid/icons/plus";
 import Shield from "lucide-solid/icons/shield";
 import { Button, Field, Num, Segments, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
-import { AttackControls, CastControls } from "./bits";
+import { AttackControls, CastControls, useCheck } from "./bits";
 import { ABILITY_ICON, CONDITION_ICON, LIST_ICON, SKILL_ICON, damageIcon } from "./icons";
 import { ABILITY_LABEL, CONDITIONS, SKILLS, abilityMod, profBonus, saveBonus, signed, skillBonus } from "./rules";
 import { useSheet, type Detail } from "./sheet";
@@ -21,7 +21,8 @@ import type { Ability } from "./types";
 
 /** Skills and saves: the ability, proficiency, an extra bonus, and the roll. */
 function Bonus(props: { what: string; key: string; ability: Ability; times: number; total: number; most: 1 | 2; onTimes: (n: number) => void }) {
-  const { c, edit, d20 } = useSheet();
+  const { c, edit } = useSheet();
+  const check = useCheck();
   const extra = () => c.bonuses[props.key] ?? 0;
   return (
     <div class="grid gap-4">
@@ -37,7 +38,7 @@ function Bonus(props: { what: string; key: string; ability: Ability; times: numb
         options={(["None", "Proficient", "Expertise"] as const).slice(0, props.most + 1).map((l, i) => [String(i), l, undefined, [Circle, Award, Medal][i]])}
       />
       <Field label="Extra bonus" icon={Plus}>{(id) => <Num id={id} class="w-24!" min={-99} max={99} value={extra()} onChange={(n) => edit((c) => void (c.bonuses[props.key] = n))} />}</Field>
-      <Button onClick={() => d20(props.what, props.total)}><Dices /> Roll {signed(props.total)}</Button>
+      <Button {...check(props.what, () => props.total)}><Dices /> Roll {signed(props.total)}</Button>
     </div>
   );
 }

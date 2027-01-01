@@ -24,7 +24,7 @@ export function Versions(props: { onClose: () => void; onRestored: (record: Char
     setBusy(true);
     await attempt(async () => {
       // What's kept is what's in the database, so it needs the latest changes first.
-      if (!(await sheet.flush())) throw new Error(sheet.error());
+      if (!(await sheet.finish())) throw new Error(sheet.error());
       await what();
     });
     setBusy(false);

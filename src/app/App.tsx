@@ -26,7 +26,7 @@ export default function App() {
   // Closing waits for the last change to be saved; when it can't be, it asks first.
   const closing = getCurrentWindow().onCloseRequested(async (e) => {
     await flushState();
-    if (await (openSheet()?.flush() ?? true)) return;
+    if (await (openSheet()?.finish() ?? true)) return;
     e.preventDefault();
     setStuck(true);
   });

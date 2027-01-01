@@ -1,4 +1,5 @@
 import type { Icon } from "../../shared/ui/icon";
+import type { DiceLook } from "../dice/style";
 import type { Look } from "./look";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -131,6 +132,7 @@ export interface Character {
   /** Their picture's file (media.ts), or empty for their initial. */
   token: string;
   look: Look;
+  dice: DiceLook;
   abilities: Record<Ability, number>;
   saveProf: Ability[];
   skillProf: string[];

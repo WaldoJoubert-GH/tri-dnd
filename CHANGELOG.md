@@ -2,8 +2,15 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
-## Unreleased
+## 0.2.0
 
+- Add books to the rules: your own content files from the Aurora character builder, or openly licensed books downloaded from Open5e, such as the 2014 free rules, Deep Magic and Vault of Magic. Their spells, weapons, gear and feats are kept on your computer and work offline.
+- The magic items in the 2024 free rules are there to browse and add.
+- Real 3D dice: select any bonus, attack or spell and the dice tumble across the sheet. What lands up is the roll, and the result shows at the bottom right. Click anywhere to clear them.
+- A dice button at the bottom left, to pick any dice from d4 to d100 and throw them together, with a modifier and advantage or disadvantage.
+- Right-click a bonus to roll it with advantage or disadvantage, or an attack's damage to roll it as a critical hit.
+- Customise each character's dice under Customise dice in that menu: ready-made sets, or your own colours, pattern, finish, glitter, edges and numbers, for all of them or only the d20. They're saved with the sheet.
+- Choose the dice's size and sound there too, and whether they tumble, just land, or stay away.
 - Choose feats under Features & traits: the sheet shows which ones your level, class, species and background give you, checks what each needs, and adds what it changes. Removing a feat takes that back. Write homebrew feats too, with ability scores, skills, tools, bonuses and limited uses of their own.
 
 ## 0.1.0 — 2027-01-01

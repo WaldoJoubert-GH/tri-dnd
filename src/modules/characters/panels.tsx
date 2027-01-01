@@ -21,7 +21,7 @@ import Sparkles from "lucide-solid/icons/sparkles";
 import X from "lucide-solid/icons/x";
 import { Button, Num, Segments, Window } from "../../shared/ui/controls";
 import { Glyph, type Icon } from "../../shared/ui/icon";
-import { NameButton, Proficiency, RollButton } from "./bits";
+import { NameButton, Proficiency, RollButton, useCheck } from "./bits";
 import { ABILITY_ICON, CONDITION_ICON, SKILL_ICON, TRAINING_ICON, defenseIcon } from "./icons";
 import { ABILITIES, ABILITY_LABEL, SKILLS, abilityMod, initiative, isDying, passive, profBonus, saveBonus, signed, skillBonus } from "./rules";
 import { useSheet } from "./sheet";
@@ -122,12 +122,13 @@ export function Urgent() {
 // ---- the top row
 
 export function Abilities(props: { class?: string }) {
-  const { c, d20 } = useSheet();
+  const { c } = useSheet();
+  const check = useCheck();
   return (
     <section class={`grid grid-cols-6 gap-2 ${props.class ?? ""}`} aria-label="Abilities">
       <For each={ABILITIES}>
         {(a) => (
-          <button class="frame frame-small group relative mb-2.5 flex h-22 flex-col items-center pt-2.5" aria-label={`Roll ${ABILITY_LABEL[a]} check ${signed(abilityMod(c, a))}, score ${c.abilities[a]}`} onClick={() => d20(`${ABILITY_LABEL[a]} check`, abilityMod(c, a))}>
+          <button class="frame frame-small group relative mb-2.5 flex h-22 flex-col items-center pt-2.5" aria-label={`Roll ${ABILITY_LABEL[a]} check ${signed(abilityMod(c, a))}, score ${c.abilities[a]}`} {...check(`${ABILITY_LABEL[a]} check`, () => abilityMod(c, a))}>
             <span class="text-[0.5625rem] leading-tight font-bold text-muted-foreground uppercase">{ABILITY_LABEL[a]}</span>
             <Glyph icon={ABILITY_ICON[a]} class="mt-0.5 size-3 text-muted-foreground" />
             <span class="text-2xl leading-tight font-semibold tabular-nums group-hover:text-primary">{signed(abilityMod(c, a))}</span>
@@ -192,10 +193,11 @@ function HitPoints() {
 // ---- over the tabs
 
 export function Combat() {
-  const { c, d20 } = useSheet();
+  const { c } = useSheet();
+  const check = useCheck();
   return (
     <div class="grid shrink-0 grid-cols-[6rem_5rem_minmax(0,1fr)] items-center gap-3">
-      <button class="group grid justify-items-center gap-1" aria-label={`Roll initiative ${signed(initiative(c))}`} onClick={() => d20("Initiative", initiative(c))}>
+      <button class="group grid justify-items-center gap-1" aria-label={`Roll initiative ${signed(initiative(c))}`} {...check("Initiative", () => initiative(c))}>
         <span class={`${LABEL} rounded bg-card px-1`}>Initiative</span>
         <span class="relative grid h-15 w-full place-items-center">
           <svg class="absolute inset-0 size-full fill-card stroke-primary" viewBox="0 0 96 60" preserveAspectRatio="none" aria-hidden="true">
@@ -245,7 +247,8 @@ const PILL = "flex items-center rounded-full border border-primary/50";
 const CAP = "rounded-full border border-primary/50 bg-background text-center font-semibold tabular-nums";
 
 export function Saves() {
-  const { c, detail, d20, setOver } = useSheet();
+  const { c, detail, setOver } = useSheet();
+  const check = useCheck();
   // Down, then across: strength, dexterity and constitution on the left.
   const order: Ability[] = ["str", "int", "dex", "wis", "con", "cha"];
   return (
@@ -257,7 +260,7 @@ export function Saves() {
               <Proficiency times={c.saveProf.includes(a) ? 1 : 0} />
               <Glyph icon={ABILITY_ICON[a]} class="size-3 text-muted-foreground" />
               <NameButton name={a} class="text-xs font-bold uppercase" label={`${ABILITY_LABEL[a]} save details`} onClick={() => detail({ kind: "save", ability: a })} />
-              <button class={`${CAP} -my-px -mr-px ml-auto h-7.5 w-8.5 shrink-0 hover:bg-primary hover:text-primary-foreground`} aria-label={`Roll ${ABILITY_LABEL[a]} save ${signed(saveBonus(c, a))}`} onClick={() => d20(`${ABILITY_LABEL[a]} save`, saveBonus(c, a))}>{signed(saveBonus(c, a))}</button>
+              <button class={`${CAP} -my-px -mr-px ml-auto h-7.5 w-8.5 shrink-0 hover:bg-primary hover:text-primary-foreground`} aria-label={`Roll ${ABILITY_LABEL[a]} save ${signed(saveBonus(c, a))}`} {...check(`${ABILITY_LABEL[a]} save`, () => saveBonus(c, a))}>{signed(saveBonus(c, a))}</button>
             </li>
           )}
         </For>

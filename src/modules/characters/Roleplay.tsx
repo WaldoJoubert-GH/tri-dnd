@@ -18,7 +18,7 @@ import X from "lucide-solid/icons/x";
 import { Button } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
 import { toast } from "../../shared/ui/toast";
-import { Heading, Inline, NameButton } from "./bits";
+import { Heading, Inline, NameButton, useCheck } from "./bits";
 import { SKILL_ICON } from "./icons";
 import { signed, skillBonus } from "./rules";
 import { useSheet } from "./sheet";
@@ -31,7 +31,8 @@ const TALK = ["Persuasion", "Deception", "Insight", "Intimidation", "Performance
 const CUE = "grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-2 py-1";
 
 export function Roleplay() {
-  const { c, edit, setOver, scene, setScene, d20, played } = useSheet();
+  const { c, edit, setOver, scene, setScene, played } = useSheet();
+  const check = useCheck();
   const [moment, setMoment] = createSignal(Math.floor(Math.random() * MOMENTS.length));
   const here = () => c.story.people.filter((p) => scene().includes(p.id));
   const toggle = (id: string) => setScene((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -71,7 +72,7 @@ export function Roleplay() {
           <div class={CUE}><span class="py-0.5 text-muted-foreground">Habits</span><Inline label="Habits" placeholder="What your hands do, how you stand" value={c.story.habits} onInput={(v) => edit((c) => void (c.story.habits = v))} /></div>
           <Heading icon={MessageCircle} title="Talk your way through" />
           <div class="flex flex-wrap gap-1.5 pt-2">
-            <For each={TALK}>{(s) => <Button size="sm" variant="outline" aria-label={`Roll ${s} ${signed(skillBonus(c, s))}`} onClick={() => d20(s, skillBonus(c, s))}><Glyph icon={SKILL_ICON[s]} /> {s} <b class="tabular-nums">{signed(skillBonus(c, s))}</b></Button>}</For>
+            <For each={TALK}>{(s) => <Button size="sm" variant="outline" aria-label={`Roll ${s} ${signed(skillBonus(c, s))}`} {...check(s, () => skillBonus(c, s))}><Glyph icon={SKILL_ICON[s]} /> {s} <b class="tabular-nums">{signed(skillBonus(c, s))}</b></Button>}</For>
           </div>
           <Heading icon={KeyRound} title="Secrets"><Button size="xs" variant="ghost" onClick={() => setOver({ kind: "secret" })}><Plus /> Add secret</Button></Heading>
           <ul class="divide-y">

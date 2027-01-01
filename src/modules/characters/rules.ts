@@ -1,4 +1,5 @@
 // The rules as plain functions: no state and no page. The ones that change a character change the one they're given.
+import { type Group, keptIndex } from "../dice/pool";
 import type { Ability, Caster, Character, FeatNumbers, RollMode } from "./types";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
@@ -154,22 +155,26 @@ export function spellDice(s: { level: number; dice: string; perLevel: string }, 
   return per ? { ...base, count: base.count + per.count * up, bonus: base.bonus + per.bonus * up } : base;
 }
 
-export type Rng = () => number;
-const die = (sides: number, rng: Rng) => 1 + Math.floor(rng() * sides);
+/** The dice of a d20 roll. */
+export const d20Dice = (mode: RollMode): Group => (mode === "normal" ? { sides: 20, count: 1 } : { sides: 20, count: 2, keep: mode === "advantage" ? "high" : "low" });
 
-export function rollDice(d: Dice, critical = false, rng: Rng = Math.random) {
-  const rolls = Array.from({ length: d.count * (critical ? 2 : 1) }, () => die(d.sides, rng));
-  const total = Math.max(0, rolls.reduce((a, b) => a + b, 0) + d.bonus);
-  const detail = rolls.length ? `${rolls.length}d${d.sides}: ${rolls.join(", ")}${d.bonus ? ` ${signed(d.bonus)}` : ""}` : "Fixed";
-  return { total, detail };
-}
-
-export function rollD20(bonus: number, mode: RollMode = "normal", rng: Rng = Math.random) {
-  const a = die(20, rng);
-  const b = mode === "normal" ? a : die(20, rng);
-  const natural = mode === "advantage" ? Math.max(a, b) : Math.min(a, b);
-  const dice = mode === "normal" ? `d20: ${a}` : `${a} and ${b}, kept ${natural}`;
-  return { natural, total: natural + bonus, detail: `${dice} ${signed(bonus)}${natural === 20 ? ", natural 20" : ""}` };
+/** Adds up what was thrown: `values` has each group's dice. `natural` is what the d20 shows, or 0 without just the one that counts. */
+export function score(groups: Group[], bonus: number, values: number[][]) {
+  let total = bonus;
+  const naturals: number[] = [];
+  const parts = groups.map((g, i) => {
+    const counted = g.keep ? [values[i][keptIndex(g.keep, values[i])]] : values[i];
+    total += counted.reduce((a, b) => a + b, 0);
+    if (g.sides === 20) naturals.push(...counted);
+    return g.keep ? `${values[i].join(" and ")}, kept ${counted[0]}` : `${g.sides === 20 && g.count === 1 ? "" : g.count}d${g.sides}: ${values[i].join(", ")}`;
+  });
+  const natural = naturals.length === 1 ? naturals[0] : 0;
+  return {
+    natural,
+    // A penalty can't turn damage into healing.
+    total: naturals.length ? total : Math.max(0, total),
+    detail: parts.length ? `${parts.join(" + ")}${bonus ? ` ${signed(bonus)}` : ""}${natural === 20 ? ", natural 20" : ""}` : "Fixed",
+  };
 }
 
 export const isDying = (c: Character) => c.hp === 0 && c.deathOk < 3 && c.deathBad < 3;

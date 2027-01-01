@@ -25,6 +25,9 @@ import { Backdrop } from "./Backdrop";
 import { Mark, about } from "./bits";
 import { CharacterEditor } from "./CharacterEditor";
 import { DetailPanel } from "./DetailPanel";
+import { DiceLayer } from "./DiceLayer";
+import { DiceMenu } from "./DiceMenu";
+import { DicePanel } from "./DicePanel";
 import { EntryEditor } from "./EntryEditor";
 import { FeatsPanel } from "./FeatsPanel";
 import { frameVars } from "./frames";
@@ -68,7 +71,7 @@ export function SheetPage(props: { record: CharacterRecord; onRecord: (r: Charac
   });
   const seeThrough = () => hasBackground(c.look) && c.look.clear > 0;
 
-  const leave = async () => ((await sheet.flush()) ? props.onLeave() : setStuck(true));
+  const leave = async () => ((await sheet.finish()) ? props.onLeave() : setStuck(true));
   const exportFile = () => attempt(async () => (await api.exportFile(await pack(sheet.text()))) && toast({ text: `${c.name} exported` }));
   const is = <K extends Over["kind"]>(kind: K) => {
     const o = over();
@@ -121,12 +124,15 @@ export function SheetPage(props: { record: CharacterRecord; onRecord: (r: Charac
             <Abilities class="max-lg:col-span-full lg:col-span-2" />
             <Quick class="max-lg:col-span-full" />
             <div class="flex min-h-0 min-w-0 flex-col gap-3 max-lg:col-span-full lg:col-start-3 lg:row-start-2"><Combat /><SheetTabs class="flex-1" /></div>
-            <div class="flex min-h-0 flex-col gap-3 lg:col-start-1 lg:row-start-2"><Saves /><Senses /><Training /></div>
+            {/* The dice button is below these. */}
+            <div class="flex min-h-0 flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:pb-14"><Saves /><Senses /><Training /></div>
             <Skills class="lg:col-start-2 lg:row-start-2" />
           </div>
         </div>
       </div>
 
+      <Show when={view() === "sheet"}><DiceMenu /></Show>
+      <DiceLayer />
       <Switch>
         <Match when={is("detail")}>{(o) => <DetailPanel detail={o().detail} onClose={close} />}</Match>
         <Match when={is("entry")}>{(o) => <EntryEditor list={o().list} id={o().id} onClose={close} />}</Match>
@@ -134,6 +140,7 @@ export function SheetPage(props: { record: CharacterRecord; onRecord: (r: Charac
         <Match when={is("feats")}>{(o) => <FeatsPanel slot={o().slot} own={o().own} onClose={close} />}</Match>
         <Match when={is("character")}><CharacterEditor character={c} title={`Edit ${c.name}`} onSave={sheet.replace} onClose={close} /></Match>
         <Match when={is("appearance")}><AppearancePanel onClose={close} /></Match>
+        <Match when={is("dice")}><DicePanel onClose={close} /></Match>
         <Match when={is("pdf")}><PdfPanel onClose={close} /></Match>
         <Match when={is("person")}>{(o) => <PersonEditor id={o().id} onClose={close} />}</Match>
         <Match when={is("secret")}>{(o) => <SecretEditor id={o().id} onClose={close} />}</Match>
