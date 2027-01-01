@@ -2,7 +2,7 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2027-01-01
 
 - Character sheets: roll checks, saves, attacks and spells, track hit points, slots, rests and conditions, and edit everything on the sheet.
 - Fill in a sheet from the 2024 free rules: pick a species, class, subclass and background to get saves, hit points, spell slots, features, limited uses, training, gear and attacks. Do it again after gaining a level.
