@@ -9,6 +9,7 @@ import X from "lucide-solid/icons/x";
 import { Button, FIELD, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
 import { FORMS, problem } from "./entries";
+import { dropFeat } from "./feats";
 import { LIST_ICON } from "./icons";
 import { useSheet } from "./sheet";
 import { newId } from "./starters";
@@ -41,14 +42,17 @@ export function EntryEditor(props: { list: EntryList; id?: string; onClose: () =
   }
 
   const remove = () => {
-    edit((c) => void (c[list] as unknown as Entry[]).splice(c[list].findIndex((e) => e.id === id), 1));
+    // A feat takes what it added with it.
+    if (own?.feat) edit((c) => dropFeat(c, own.id));
+    else edit((c) => void (c[list] as unknown as Entry[]).splice(c[list].findIndex((e) => e.id === id), 1));
     props.onClose();
   };
 
   return (
     <Window
       icon={LIST_ICON[list]}
-      title={`${id ? "Edit" : "Add"} ${form.noun}`}
+      title={`${id ? "Edit" : "Add"} ${own?.feat ? "feat" : form.noun}`}
+      about={own?.feat ? "Removing it also takes back what it changed on the sheet." : undefined}
       onClose={props.onClose}
       footer={
         <>

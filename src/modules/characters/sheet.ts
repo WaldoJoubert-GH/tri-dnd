@@ -30,7 +30,7 @@ export type Detail =
   | { kind: "conditions" | "defenses" };
 /** The window open over the sheet, if any. An entry with no id is a new one. */
 export type Over = { kind: "detail"; detail: Detail } | { kind: "entry"; list: EntryList; id?: string } | { kind: "library"; list: EntryList } | { kind: "character" } | { kind: "versions" } | { kind: "appearance" } | { kind: "pdf" } | { kind: "rolls" }
-  | { kind: "person"; id?: string } | { kind: "secret"; id?: string } | { kind: "aloud"; title: string; text: string } | { kind: "share" };
+  | { kind: "person"; id?: string } | { kind: "secret"; id?: string } | { kind: "aloud"; title: string; text: string } | { kind: "share" } | { kind: "feats"; slot?: string };
 
 /** The sheet on screen, so closing the app can save it first. */
 export const [openSheet, setOpenSheet] = createSignal<Sheet | null>(null);
@@ -131,6 +131,7 @@ export function createSheet(record: CharacterRecord) {
     detail: (detail: Detail) => setOver({ kind: "detail", detail }),
     editEntry: (list: EntryList, id?: string) => setOver({ kind: "entry", list, id }),
     browse: (list: EntryList) => setOver({ kind: "library", list }),
+    chooseFeat: (slot?: string) => setOver({ kind: "feats", slot }),
 
     attack: (a: Attack) => setCritical(d20(`${a.name} attack`, a.hit).natural === 20 ? a.id : null),
 

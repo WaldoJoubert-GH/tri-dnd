@@ -67,7 +67,10 @@ export function saveBonus(c: Character, a: Ability) {
   return abilityMod(c, a) + (c.saveProf.includes(a) ? profBonus(c) : 0) + (c.bonuses[`save:${a}`] ?? 0);
 }
 
-export const initiative = (c: Character) => abilityMod(c, "dex") + (c.bonuses.initiative ?? 0);
+/** Whether a feat counts towards the sheet's numbers. */
+export const hasFeat = (c: Character, name: string) => c.features.some((f) => f.name === name && f.feat && !f.feat.settled);
+
+export const initiative = (c: Character) => abilityMod(c, "dex") + (hasFeat(c, "Alert") ? profBonus(c) : 0) + (c.bonuses.initiative ?? 0);
 export const passive = (c: Character, skill: string) => 10 + skillBonus(c, skill) + (c.bonuses[`passive:${skill}`] ?? 0);
 const casting = (c: Character) => abilityMod(c, c.castAbility) + profBonus(c);
 export const spellAttack = (c: Character) => casting(c) + (c.bonuses.spellAttack ?? 0);
