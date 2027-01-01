@@ -1,5 +1,5 @@
 // The rules as plain functions: no state and no page. The ones that change a character change the one they're given.
-import type { Ability, Caster, Character, RollMode } from "./types";
+import type { Ability, Caster, Character, FeatNumbers, RollMode } from "./types";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 export const ABILITY_LABEL: Record<Ability, string> = {
@@ -67,10 +67,15 @@ export function saveBonus(c: Character, a: Ability) {
   return abilityMod(c, a) + (c.saveProf.includes(a) ? profBonus(c) : 0) + (c.bonuses[`save:${a}`] ?? 0);
 }
 
-/** Whether a feat counts towards the sheet's numbers. */
-export const hasFeat = (c: Character, name: string) => c.features.some((f) => f.name === name && f.feat && !f.feat.settled);
+/** The kind of a feat the player wrote. */
+export const HOMEBREW = "Homebrew";
+/** What homebrew feats add to a number, all together. */
+export const featNumber = (c: Character, key: keyof FeatNumbers) => c.features.reduce((n, f) => n + (f.feat?.changes?.numbers?.[key] ?? 0), 0);
 
-export const initiative = (c: Character) => abilityMod(c, "dex") + (hasFeat(c, "Alert") ? profBonus(c) : 0) + (c.bonuses.initiative ?? 0);
+/** Whether one of the rules' feats counts towards the sheet's numbers. */
+export const hasFeat = (c: Character, name: string) => c.features.some((f) => f.name === name && f.feat && f.feat.kind !== HOMEBREW && !f.feat.settled);
+
+export const initiative = (c: Character) => abilityMod(c, "dex") + (hasFeat(c, "Alert") ? profBonus(c) : 0) + featNumber(c, "initiative") + (c.bonuses.initiative ?? 0);
 export const passive = (c: Character, skill: string) => 10 + skillBonus(c, skill) + (c.bonuses[`passive:${skill}`] ?? 0);
 const casting = (c: Character) => abilityMod(c, c.castAbility) + profBonus(c);
 export const spellAttack = (c: Character) => casting(c) + (c.bonuses.spellAttack ?? 0);

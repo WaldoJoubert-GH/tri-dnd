@@ -3,6 +3,8 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import ArrowLeft from "lucide-solid/icons/arrow-left";
+import BatteryMedium from "lucide-solid/icons/battery-medium";
+import BedDouble from "lucide-solid/icons/bed-double";
 import Check from "lucide-solid/icons/check";
 import FileText from "lucide-solid/icons/file-text";
 import Focus from "lucide-solid/icons/focus";
@@ -14,24 +16,24 @@ import Plus from "lucide-solid/icons/plus";
 import Tag from "lucide-solid/icons/tag";
 import CircleX from "lucide-solid/icons/circle-x";
 import WandSparkles from "lucide-solid/icons/wand-sparkles";
-import { Button, FIELD, Field, Select, Text, Window } from "../../shared/ui/controls";
+import { Button, FIELD, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
-import { asks, baseName, isTaken, missing, openSlots, takeFeat, type Feat } from "./feats";
+import { NUMBERS, asks, baseName, isTaken, missing, openSlots, takeFeat, type Feat } from "./feats";
 import { ABILITY_ICON } from "./icons";
 import { library } from "./library";
-import { ABILITIES, ABILITY_LABEL, SKILLS } from "./rules";
+import { ABILITIES, ABILITY_LABEL, HOMEBREW, SKILLS } from "./rules";
 import { useSheet } from "./sheet";
-import type { Ability } from "./types";
+import type { Ability, FeatNumbers } from "./types";
 
-const OWN = "Your own";
+const homebrew = (): Feat => ({ name: "", kind: HOMEBREW, text: "" });
 
 /** `slot`: the id of the open slot it's for. Without one it's an extra feat, such as a gift from the DM. */
-export function FeatsPanel(props: { slot?: string; onClose: () => void }) {
+export function FeatsPanel(props: { slot?: string; /** Starts with writing one. */ own?: boolean; onClose: () => void }) {
   const { c } = useSheet();
   // Looked up once: taking the feat closes the slot.
   const slot = openSlots(c).find((s) => s.id === props.slot);
   const given = slot?.only ? library.feats.find((f) => f.name === baseName(slot.only!)) : undefined;
-  const [picked, setPicked] = createSignal<Feat | undefined>(given);
+  const [picked, setPicked] = createSignal<Feat | undefined>(props.own ? homebrew() : given);
   const [find, setFind] = createSignal("");
   const [kind, setKind] = createSignal(slot?.kind ?? "");
   const kinds = [...new Set(library.feats.map((f) => f.kind))];
@@ -46,7 +48,7 @@ export function FeatsPanel(props: { slot?: string; onClose: () => void }) {
           title={slot ? `Choose your ${slot.label}` : "Add a feat"}
           about="From the 2024 free rules. What a feat changes is added to the sheet for you."
           onClose={props.onClose}
-          footer={<Button variant="outline" class="mr-auto" onClick={() => setPicked({ name: "", kind: OWN, text: "" })}><Pencil /> Write your own feat</Button>}
+          footer={<Button variant="outline" class="mr-auto" onClick={() => setPicked(homebrew())}><Pencil /> Write a homebrew feat</Button>}
         >
           <div class="sticky -top-4 z-1 -mx-4 -mt-4 flex gap-2 border-b bg-popover p-4">
             <Text class="min-w-0 flex-1" type="search" placeholder="Find by name" aria-label="Find by name" value={find()} onInput={(e) => setFind(e.currentTarget.value)} />
@@ -81,11 +83,11 @@ export function FeatsPanel(props: { slot?: string; onClose: () => void }) {
 function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () => void; onClose: () => void }) {
   const { c, edit } = useSheet();
   const { feat } = props;
-  const own = feat.kind === OWN;
+  const own = feat.kind === HOMEBREW;
   const needs = missing(c, feat);
   const wants = asks(feat);
-  // A feat of your own may raise abilities or not.
-  const raise = own ? { from: ABILITIES, points: 2, max: 20 } : wants.abilities;
+  // A homebrew feat may do any of these, or none.
+  const raise = own ? { from: ABILITIES, points: 10, max: 30 } : wants.abilities;
   const lists = (wants.spells ?? []).filter((l) => !c.features.some((f) => f.feat && f.name === `${feat.name} (${l})`));
   const fixed = wants.spells?.find((l) => props.only?.includes(`(${l})`));
 
@@ -95,6 +97,8 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
     skills: [] as string[], tools: "",
     list: fixed ?? lists[0] ?? "", ability: (["int", "wis", "cha"].includes(c.castAbility) ? c.castAbility : "wis") as Ability,
     spells: ["", "", ""],
+    numbers: { ac: 0, initiative: 0, speed: 0, maxHp: 0 } as FeatNumbers,
+    uses: 0, reset: "long" as "short" | "long",
   });
   const [error, setError] = createSignal("");
 
@@ -123,6 +127,7 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
     if (wrong) return setError(wrong);
     edit((c) => takeFeat(c, { name: d.name.trim(), kind: feat.kind, text: d.text }, {
       slot: props.slot, settled: d.settled, abilities: abilities(), skills: [...d.skills], tools: tools(),
+      ...(own && { max: raise?.max, numbers: { ...d.numbers }, ...(d.uses && { uses: { max: d.uses, reset: d.reset } }) }),
       ...(wants.spells && { spells: { list: d.list, names: [...d.spells], ability: c.caster === "none" ? d.ability : c.castAbility } }),
     }));
     props.onClose();
@@ -131,8 +136,8 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
   return (
     <Window
       side wide icon={Medal}
-      title={own ? "Write your own feat" : (props.only ?? feat.name)}
-      about={own ? undefined : `${feat.kind} feat`}
+      title={own ? "Write a homebrew feat" : (props.only ?? feat.name)}
+      about={own ? "Fill in what it changes, and leave the rest." : `${feat.kind} feat`}
       onClose={props.onClose}
       footer={
         <>
@@ -158,7 +163,7 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
           <Show when={raise}>
             {(r) => (
               <div class="grid gap-2" role="group" aria-label="Ability scores">
-                <p><span class="font-medium">Raise abilities</span> <span class="text-muted-foreground">{own ? `up to ${points()} points, if it does` : `${points() - spent()} of ${points()} left, to at most ${r().max}`}</span></p>
+                <p><span class="font-medium">Raise abilities</span> <span class="text-muted-foreground">{own ? `to at most ${r().max}` : `${points() - spent()} of ${points()} left, to at most ${r().max}`}</span></p>
                 <ul class="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
                   <For each={r().from}>
                     {(a) => {
@@ -177,11 +182,11 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
               </div>
             )}
           </Show>
-          <Show when={wants.skills}>
+          <Show when={wants.skills ?? (own && Infinity)}>
             {(count) => (
               <>
                 <div class="grid gap-2" role="group" aria-label="Skills">
-                  <p><span class="font-medium">Skills and tools</span> <span class="text-muted-foreground">{d.skills.length + tools().length} of {count()} chosen</span></p>
+                  <p><span class="font-medium">Skills and tools</span> <span class="text-muted-foreground">{d.skills.length + tools().length}{own ? "" : ` of ${count()}`} chosen</span></p>
                   <div class="flex flex-wrap gap-1.5">
                     <For each={open}>{(s) => <Button size="xs" variant={d.skills.includes(s) ? "default" : "outline"} aria-pressed={d.skills.includes(s)} disabled={!d.skills.includes(s) && d.skills.length + tools().length >= count()} onClick={() => flip(s)}>{s}</Button>}</For>
                   </div>
@@ -189,6 +194,18 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
                 <Field label="Tools" icon={Hammer} hint="With commas between them">{(id) => <Text id={id} placeholder="Thieves' Tools" value={d.tools} onInput={(e) => setD("tools", e.currentTarget.value)} />}</Field>
               </>
             )}
+          </Show>
+          <Show when={own}>
+            <div class="grid gap-3">
+              <p><span class="font-medium">Bonuses</span> <span class="text-muted-foreground">added to what the sheet has now</span></p>
+              <div class="grid grid-cols-2 items-end gap-4 sm:grid-cols-4">
+                <For each={NUMBERS}>{([key, label]) => <Field label={label}>{(id) => <Num id={id} min={-99} max={99} value={d.numbers[key]} onChange={(n) => setD("numbers", key, n)} />}</Field>}</For>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <Field label="Limited uses" icon={BatteryMedium} hint="0 when it can always be used">{(id) => <Num id={id} min={0} max={99} value={d.uses} onChange={(n) => setD("uses", n)} />}</Field>
+              <Show when={d.uses}><Field label="Comes back on a" icon={BedDouble}>{(id) => <Select id={id} value={d.reset} options={[["short", "Short rest"], ["long", "Long rest"]]} onChange={(v) => setD("reset", v as "short" | "long")} />}</Field></Show>
+            </div>
           </Show>
           <Show when={wants.spells}>
             <div class="grid grid-cols-2 gap-4">

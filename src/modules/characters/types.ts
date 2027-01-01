@@ -45,6 +45,9 @@ export interface Resource {
   text: string;
 }
 
+/** Plain bonuses a homebrew feat can give. */
+export type FeatNumbers = Record<"ac" | "initiative" | "speed" | "maxHp", number>;
+
 /** What taking a feat changed, to put back when it's removed. */
 export interface FeatChanges {
   abilities?: Partial<Record<Ability, number>>;
@@ -52,6 +55,7 @@ export interface FeatChanges {
   tools?: string[];
   /** Ids of spells and limited uses. */
   added?: string[];
+  numbers?: Partial<FeatNumbers>;
   /** The spellcasting ability before it. */
   castAbility?: Ability;
 }

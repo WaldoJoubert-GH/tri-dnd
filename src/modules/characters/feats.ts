@@ -1,9 +1,9 @@
 // Feats: when a character gets one, what it needs, and what taking or removing it changes on the sheet.
 
 import { armorClass, backgroundNamed, library, picksFrom, weaponAttack, type Library } from "./library";
-import { ABILITIES, ABILITY_LABEL, abilityMod } from "./rules";
+import { ABILITIES, ABILITY_LABEL, HOMEBREW, abilityMod, featNumber, signed } from "./rules";
 import { newId } from "./starters";
-import type { Ability, Character, FeatChanges, Feature } from "./types";
+import type { Ability, Character, FeatChanges, FeatNumbers, Feature, Resource } from "./types";
 
 export type Feat = Library["feats"][number];
 
@@ -65,7 +65,7 @@ export function missing(c: Character, f: Feat): string[] {
 }
 
 /** Whether it's on the sheet and can't be taken again. */
-export const isTaken = (c: Character, f: Feat) => !repeatable(f) && c.features.some((x) => x.feat && x.name === f.name);
+export const isTaken = (c: Character, f: Feat) => !repeatable(f) && c.features.some((x) => x.feat?.kind === f.kind && x.name === f.name);
 
 /** The choices that come with a feat. */
 export interface Asks {
@@ -95,6 +95,10 @@ export interface Choice {
   skills?: string[];
   tools?: string[];
   spells?: { list: string; names: string[]; ability: Ability };
+  /** The rest is for homebrew: the most an ability can reach, plain bonuses, and uses that come back on a rest. */
+  max?: number;
+  numbers?: FeatNumbers;
+  uses?: Pick<Resource, "max" | "reset">;
   /** What it does is already in the sheet's numbers, so only the feat itself is added. */
   settled?: boolean;
 }
@@ -105,6 +109,7 @@ function following(c: Character, change: () => void) {
   const armor = () => armorClass(c, className, subclass);
   const kept = c.ac !== armor();
   const con = abilityMod(c, "con");
+  const [ac, speed, hp] = [featNumber(c, "ac"), featNumber(c, "speed"), featNumber(c, "maxHp")];
   const weapons = c.attacks.map((a) => {
     const w = library.weapons.find((w) => w.name === a.name);
     const usual = w && weaponAttack(c, w);
@@ -117,19 +122,23 @@ function following(c: Character, change: () => void) {
     const { hit, dice } = weaponAttack(c, w);
     Object.assign(a, { hit, dice });
   });
-  if (!kept) c.ac = armor();
-  const more = (abilityMod(c, "con") - con) * c.level;
+  // A homebrew bonus is asked for outright, so it also goes on top of a number set by hand.
+  c.ac = kept ? Math.max(0, c.ac + featNumber(c, "ac") - ac) : armor();
+  c.speed = Math.max(0, c.speed + featNumber(c, "speed") - speed);
+  const more = (abilityMod(c, "con") - con) * c.level + featNumber(c, "maxHp") - hp;
   if (!more) return;
   c.maxHp = Math.max(1, c.maxHp + more);
   // Someone who is down stays down.
   if (c.hp > 0) c.hp = Math.min(c.maxHp, Math.max(1, c.hp + more));
 }
 
+export const NUMBERS: [key: keyof FeatNumbers, label: string][] = [["ac", "Armor class"], ["initiative", "Initiative"], ["speed", "Speed in feet"], ["maxHp", "Maximum hit points"]];
+
 const splitTools = (text: string) => text.split(",").map((t) => t.trim()).filter(Boolean);
 
 export function takeFeat(c: Character, f: Feat, choice: Choice) {
-  const { abilities: raise } = asks(f);
-  const max = raise?.max ?? 20;
+  const own = f.kind === HOMEBREW;
+  const max = choice.max ?? asks(f).abilities?.max ?? 20;
   const name = choice.spells ? `${f.name} (${choice.spells.list})` : f.name;
   const changes: FeatChanges = {};
   const notes: string[] = [];
@@ -137,7 +146,7 @@ export function takeFeat(c: Character, f: Feat, choice: Choice) {
 
   following(c, () => {
     // Filling in from a background writes its feat down before its choices are made.
-    const at = c.features.findIndex((x) => !x.feat && x.name === name);
+    const at = own ? -1 : c.features.findIndex((x) => !x.feat && x.name === name);
     if (at < 0) c.features.push(feature);
     else c.features.splice(at, 1, feature);
     if (choice.settled) return;
@@ -182,15 +191,26 @@ export function takeFeat(c: Character, f: Feat, choice: Choice) {
       }
       notes.push(`Spells: ${picked.map((s) => s.name).join(", ")}, with ${ABILITY_LABEL[ability]}`);
     }
-    if (f.name === "Boon of Fate") {
+    for (const [key, label] of NUMBERS) {
+      const n = choice.numbers?.[key];
+      if (!n) continue;
+      changes.numbers = { ...changes.numbers, [key]: n };
+      notes.push(`${label} ${signed(n)}`);
+    }
+    if (choice.uses) {
+      const id = newId();
+      c.resources.push({ id, name, ...choice.uses, used: 0, text: "" });
+      changes.added = [id];
+    }
+    if (f.name === "Boon of Fate" && !own) {
       const id = newId();
       c.resources.push({ id, name: f.name, max: 1, used: 0, reset: "short", text: "Also back when you roll Initiative." });
       changes.added = [id];
     }
   });
   if (notes.length) {
-    const own = c.features.find((x) => x.id === feature.id)!;
-    own.text = `${notes.join(". ")}.\n${f.text}`;
+    const added = c.features.find((x) => x.id === feature.id)!;
+    added.text = [`${notes.join(". ")}.`, f.text].filter(Boolean).join("\n");
   }
 }
 

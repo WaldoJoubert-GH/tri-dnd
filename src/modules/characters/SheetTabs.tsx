@@ -206,13 +206,18 @@ function Inventory() {
 }
 
 function Features() {
-  const { c, editEntry, chooseFeat } = useSheet();
+  const { c, editEntry, chooseFeat, writeFeat } = useSheet();
   /** The ones shown in full. Selecting a name opens or closes it. */
   const [open, setOpen] = createSignal<string[]>([]);
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   return (
     <>
-      <Heading icon={Medal} title="Feats"><Button size="xs" variant="ghost" class="text-muted-foreground" onClick={() => chooseFeat()}><Plus /> Add feat</Button></Heading>
+      <Heading icon={Medal} title="Feats">
+        <span class="flex items-center gap-1">
+          <Button size="xs" variant="outline" onClick={() => chooseFeat()}><Plus /> Add feat</Button>
+          <Button size="xs" variant="ghost" class="text-muted-foreground" onClick={writeFeat}><Pencil /> Homebrew feat</Button>
+        </span>
+      </Heading>
       <ul class="divide-y">
         <For each={openSlots(c)}>
           {(s) => (

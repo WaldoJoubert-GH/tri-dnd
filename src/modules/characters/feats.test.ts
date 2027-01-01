@@ -102,3 +102,25 @@ test("choices are read from the rules' text", () => {
   for (const f of library.feats.filter((f) => f.kind === "Epic Boon")) expect(asks(f).abilities).toMatchObject({ points: 1, max: 30 });
   expect([asks(feat("Skilled")).skills, asks(feat("Magic Initiate")).spells?.length, asks(feat("Alert"))]).toEqual([3, 3, {}]);
 });
+
+test("a homebrew feat changes what it says, and removing it puts that back", () => {
+  const own = { name: "Alert", kind: "Homebrew", text: "" };
+  const all: Choice = { max: 30, abilities: ["str"], skills: ["Stealth"], tools: ["Lute"], numbers: { ac: 1, initiative: 2, speed: 10, maxHp: 5 }, uses: { max: 3, reset: "short" } };
+  for (const ac of [0, 19]) {
+    const c = made(4, { str: 20, dex: 14 }, { className: "Fighter", species: "Human", classKit: "A" });
+    if (ac) c.ac = ac;
+    const before = structuredClone(c);
+    takeFeat(c, own, all);
+    expect([c.abilities.str, c.ac, c.speed, c.maxHp, c.hp]).toEqual([21, before.ac + 1, before.speed + 10, before.maxHp + 5, before.hp + 5]);
+    // Its own 2, and not what the rules' Alert gives.
+    expect(initiative(c)).toBe(initiative(before) + 2);
+    expect(c.resources.find((r) => r.name === "Alert")).toMatchObject({ max: 3, reset: "short" });
+    expect(isTaken(c, feat("Alert"))).toBe(false);
+    // Filling in again keeps the bonuses.
+    const again = structuredClone(c);
+    fill(again, { ...none, className: "Fighter", species: "Human" });
+    expect([again.speed, again.maxHp]).toEqual([c.speed, c.maxHp]);
+    dropFeat(c, c.features.find((f) => f.feat?.kind === "Homebrew")!.id);
+    expect(c).toEqual(before);
+  }
+});
