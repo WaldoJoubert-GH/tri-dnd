@@ -2,6 +2,10 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
+## Unreleased
+
+- Choose feats under Features & traits: the sheet shows which ones your level, class, species and background give you, checks what each needs, and adds what it changes. Removing a feat takes that back. Write homebrew feats too, with ability scores, skills, tools, bonuses and limited uses of their own.
+
 ## 0.1.0 — 2027-01-01
 
 - Character sheets: roll checks, saves, attacks and spells, track hit points, slots, rests and conditions, and edit everything on the sheet.

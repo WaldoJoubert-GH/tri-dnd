@@ -1,9 +1,9 @@
 // The 2024 free rules that come with the app, and filling a sheet in from them. srd.json is written by scripts/open5e.ts.
 
-import { ABILITIES, abilityMod, profBonus } from "./rules";
+import { ABILITIES, abilityMod, featNumber, hasFeat, profBonus } from "./rules";
 import srd from "./srd.json";
 import { newId } from "./starters";
-import type { Ability, Attack, Caster, Character, Resource, Spell } from "./types";
+import type { Ability, Attack, Caster, Character, Feature, Resource, Spell } from "./types";
 
 export interface Level { name: string; level: number; text: string }
 /** One of the sets of starting equipment to choose from. */
@@ -57,20 +57,21 @@ export function weaponAttack(c: Character, w: Weapon): Attack {
   const mod = w.ranged ? dex : agile ? Math.max(str, dex) : str;
   const fixed = /^\d+$/.test(w.dice);
   const dice = fixed ? String(Math.max(0, Number(w.dice) + mod)) : `${w.dice}${mod ? (mod > 0 ? `+${mod}` : mod) : ""}`;
-  return { id: newId(), name: w.name, range: w.range, hit: mod + (proficient(c, w) ? profBonus(c) : 0), dice, type: w.type, text: w.text };
+  return { id: newId(), name: w.name, range: w.range, hit: mod + (proficient(c, w) ? profBonus(c) : 0) + (w.ranged && hasFeat(c, "Archery") ? 2 : 0), dice, type: w.type, text: w.text };
 }
 
 /** Armor class from what's equipped, or from the class's own way of going without armor. */
 export function armorClass(c: Character, className: string, subclass: string) {
   const worn = library.armor.filter((a) => c.items.some((i) => i.equipped && i.name === a.name));
   const shield = worn.find((a) => a.kind === "shield")?.ac ?? 0;
+  const homebrew = featNumber(c, "ac");
   const dex = abilityMod(c, "dex");
   const suits = worn.filter((a) => a.kind !== "shield").map((a) => a.ac + (a.dex ? Math.min(a.dex, dex) : 0));
-  if (suits.length) return Math.max(...suits) + shield;
+  if (suits.length) return Math.max(...suits) + shield + (hasFeat(c, "Defense") ? 1 : 0) + homebrew;
   const extra = className === "Barbarian" ? abilityMod(c, "con")
     : className === "Monk" && !shield ? abilityMod(c, "wis")
     : subclass === "Draconic Sorcery" && c.level >= SUBCLASS_LEVEL ? abilityMod(c, "cha") : 0;
-  return 10 + dex + Math.max(0, extra) + shield;
+  return 10 + dex + Math.max(0, extra) + shield + homebrew;
 }
 
 // ---- limited uses
@@ -148,8 +149,8 @@ export function fill(c: Character, p: Picks) {
   const folk = named(library.species, p.species);
   const past = backgroundNamed(p.background);
 
-  const feature = (name: string, text: string) => {
-    if (!c.features.some((f) => f.name === name)) c.features.push({ id: newId(), name, text });
+  const feature = (name: string, text: string, feat?: Feature["feat"]) => {
+    if (!c.features.some((f) => f.name === name)) c.features.push({ id: newId(), name, text, ...(feat && { feat }) });
   };
   const uses = (from: string) => {
     for (const u of usesOf(c, from)) {
@@ -187,13 +188,15 @@ export function fill(c: Character, p: Picks) {
     uses(folk.name);
   }
   // A speed that was set by hand stays, unless the species gives one.
-  if (folk || (cls && c.speed === 30)) c.speed = (folk?.speed ?? 30) + speedBonus(c, p.className);
+  const faster = featNumber(c, "speed");
+  if (folk || (cls && c.speed === 30 + faster)) c.speed = Math.max(0, (folk?.speed ?? 30) + speedBonus(c, p.className) + faster);
   if (past) {
     c.background = past.name;
     train(past.skills);
     c.training.tools = join(c.training.tools, past.tools);
     const feat = library.feats.find((f) => past.feat.startsWith(f.name));
-    if (feat) feature(past.feat, feat.text);
+    // One with a choice in its name, Magic Initiate, still has its spells to choose on the sheet.
+    if (feat) feature(past.feat, feat.text, past.feat === feat.name ? { kind: feat.kind, slot: "background", settled: false, changes: {} } : undefined);
   }
   if (!c.training.languages) c.training.languages = "Common";
 
@@ -212,7 +215,7 @@ export function fill(c: Character, p: Picks) {
   if (kits.length) c.ac = armorClass(c, p.className, p.subclass);
   if (cls && p.hitPoints) {
     const full = c.hp === c.maxHp;
-    c.maxHp = averageHp(c, p);
+    c.maxHp = Math.max(1, averageHp(c, p) + featNumber(c, "maxHp"));
     if (full) c.hp = c.maxHp;
   }
 }

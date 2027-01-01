@@ -26,6 +26,7 @@ import { Mark, about } from "./bits";
 import { CharacterEditor } from "./CharacterEditor";
 import { DetailPanel } from "./DetailPanel";
 import { EntryEditor } from "./EntryEditor";
+import { FeatsPanel } from "./FeatsPanel";
 import { frameVars } from "./frames";
 import { Journal } from "./Journal";
 import { LibraryPanel, isBrowsable } from "./LibraryPanel";
@@ -130,6 +131,7 @@ export function SheetPage(props: { record: CharacterRecord; onRecord: (r: Charac
         <Match when={is("detail")}>{(o) => <DetailPanel detail={o().detail} onClose={close} />}</Match>
         <Match when={is("entry")}>{(o) => <EntryEditor list={o().list} id={o().id} onClose={close} />}</Match>
         <Match when={is("library")}>{(o) => { const { list } = o(); return isBrowsable(list) && <LibraryPanel list={list} onClose={close} />; }}</Match>
+        <Match when={is("feats")}>{(o) => <FeatsPanel slot={o().slot} own={o().own} onClose={close} />}</Match>
         <Match when={is("character")}><CharacterEditor character={c} title={`Edit ${c.name}`} onSave={sheet.replace} onClose={close} /></Match>
         <Match when={is("appearance")}><AppearancePanel onClose={close} /></Match>
         <Match when={is("pdf")}><PdfPanel onClose={close} /></Match>

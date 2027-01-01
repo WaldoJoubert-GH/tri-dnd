@@ -52,7 +52,7 @@ const ENTRIES: Record<Browsable, () => Found[]> = {
   ].map((f) => ({ name: f.name, text: f.text, note: f.note, groups: [f.from], entry: () => ({ id: newId(), name: f.name, text: f.text }) })),
 };
 
-const TITLE: Record<Browsable, string> = { spells: "Add spells", attacks: "Add weapon attacks", items: "Add items", features: "Add features and feats" };
+const TITLE: Record<Browsable, string> = { spells: "Add spells", attacks: "Add weapon attacks", items: "Add items", features: "Add features" };
 
 /** The rules on their own, with no sheet open. */
 export function RulesPanel(props: { onClose: () => void }) {
@@ -118,10 +118,11 @@ export function LibraryPanel(props: { list: Browsable; onClose: () => void }) {
 /** The search and what it finds, each with the controls it's given. */
 function Finder(props: { list: Browsable; children?: (f: Found) => JSX.Element }) {
   const { list } = props;
-  const all = ENTRIES[list]();
+  const sheet = useContext(SheetContext);
+  // Feats are added from their own panel, which also makes their changes to the sheet.
+  const all = ENTRIES[list]().filter((f) => !(sheet && f.groups.includes("Feats")));
   const groups = [...new Set(all.flatMap((f) => f.groups))];
   if (list !== "features") groups.sort();
-  const sheet = useContext(SheetContext);
   const own = sheet && list === "spells" ? picksFrom(sheet.c, false).className : "";
 
   const [find, setFind] = createSignal("");

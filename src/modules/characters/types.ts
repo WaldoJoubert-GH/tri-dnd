@@ -45,10 +45,27 @@ export interface Resource {
   text: string;
 }
 
+/** Plain bonuses a homebrew feat can give. */
+export type FeatNumbers = Record<"ac" | "initiative" | "speed" | "maxHp", number>;
+
+/** What taking a feat changed, to put back when it's removed. */
+export interface FeatChanges {
+  abilities?: Partial<Record<Ability, number>>;
+  skills?: string[];
+  tools?: string[];
+  /** Ids of spells and limited uses. */
+  added?: string[];
+  numbers?: Partial<FeatNumbers>;
+  /** The spellcasting ability before it. */
+  castAbility?: Ability;
+}
+
 export interface Feature {
   id: string;
   name: string;
   text: string;
+  /** Set for a feat. `slot` is what gave it (feats.ts), or empty for an extra one; `settled` leaves the sheet's numbers alone. */
+  feat?: { kind: string; slot: string; settled: boolean; changes: FeatChanges };
 }
 
 export interface Item {

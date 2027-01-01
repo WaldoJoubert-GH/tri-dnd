@@ -9,6 +9,7 @@ import BookOpen from "lucide-solid/icons/book-open";
 import BatteryMedium from "lucide-solid/icons/battery-medium";
 import Coins from "lucide-solid/icons/coins";
 import Drama from "lucide-solid/icons/drama";
+import Medal from "lucide-solid/icons/medal";
 import Layers from "lucide-solid/icons/layers";
 import LayoutGrid from "lucide-solid/icons/layout-grid";
 import NotebookPen from "lucide-solid/icons/notebook-pen";
@@ -23,6 +24,7 @@ import { Button, FIELD, Num, Text } from "../../shared/ui/controls";
 import { Glyph, type Icon } from "../../shared/ui/icon";
 import { AttackControls, CastControls, Heading, NameButton, Pips, Row } from "./bits";
 import { COSTS, FORMS } from "./entries";
+import { openSlots } from "./feats";
 import { COST_ICON, LIST_ICON, damageIcon } from "./icons";
 import { formatDice, signed, spellAttack, spellDc, spellDice } from "./rules";
 import { isBrowsable } from "./LibraryPanel";
@@ -204,14 +206,34 @@ function Inventory() {
 }
 
 function Features() {
-  const { c, editEntry } = useSheet();
+  const { c, editEntry, chooseFeat, writeFeat } = useSheet();
   /** The ones shown in full. Selecting a name opens or closes it. */
   const [open, setOpen] = createSignal<string[]>([]);
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   return (
     <>
+      <Heading icon={Medal} title="Feats">
+        <span class="flex items-center gap-1">
+          <Button size="xs" variant="outline" onClick={() => chooseFeat()}><Plus /> Add feat</Button>
+          <Button size="xs" variant="ghost" class="text-muted-foreground" onClick={writeFeat}><Pencil /> Homebrew feat</Button>
+        </span>
+      </Heading>
+      <ul class="divide-y">
+        <For each={openSlots(c)}>
+          {(s) => (
+            <li class="flex items-center gap-3 py-2">
+              <Glyph icon={Medal} />
+              <div class="min-w-0 flex-1"><p class="font-medium">{s.label}</p><p class="text-xs text-muted-foreground">{s.only ?? `${s.kind} feat`}, not chosen yet</p></div>
+              <Button size="sm" aria-label={`Choose ${s.label}`} onClick={() => chooseFeat(s.id)}><Plus /> Choose</Button>
+            </li>
+          )}
+        </For>
+        <For each={c.features.filter((f) => f.feat)} fallback={<Show when={!openSlots(c).length}><Empty text="No feats yet." /></Show>}>
+          {(f) => <Row icon={Medal} name={f.name} note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}
+        </For>
+      </ul>
       <ListHeading icon={LIST_ICON.features} title="Features and traits" list="features" />
-      <Rows of={c.features} empty="No features yet.">{(f) => <Row icon={LIST_ICON.features} name={f.name} note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}</Rows>
+      <Rows of={c.features.filter((f) => !f.feat)} empty="No features yet.">{(f) => <Row icon={LIST_ICON.features} name={f.name} note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}</Rows>
     </>
   );
 }
@@ -242,6 +264,7 @@ export function SheetTabs(props: { class?: string }) {
                 onClick={() => setTab(t)}
               >
                 <Glyph icon={TAB_ICON[t]} class="size-3.5" />{TAB_LABEL[t]}
+                <Show when={t === "features" && openSlots(c).length}>{(n) => <span class="rounded-full bg-primary px-1.5 text-[0.625rem] text-primary-foreground" title="Feats to choose">{n()}<span class="sr-only"> feats to choose</span></span>}</Show>
               </button>
             )}
           </For>
