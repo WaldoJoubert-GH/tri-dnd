@@ -2,7 +2,7 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
-## Unreleased
+## 0.3.0 — 2027-01-02
 
 - An assistant beside the sheet: press Ctrl K or Ask, and say what happened or what you want filled in, such as "I took 9 damage and cast Shield" or "we reached level 5". It reads your sheet, looks things up in the rules and your books, and shows every change for you to agree to. Leave any out, undo them after, or let it apply them without asking.
 - Ask for ideas next to what's still empty under Roleplay: your flaw, voice, habits and the rest.
