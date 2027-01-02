@@ -7,7 +7,7 @@ import { onColor } from "../../shared/ui/color";
 import { attempt, toast } from "../../shared/ui/toast";
 import { frameVars } from "../characters/frames";
 import { printPages } from "../characters/print";
-import { EntryView, Prose } from "./EntryView";
+import { EntryView, Named, Prose } from "./EntryView";
 import "./homebrew.css";
 import { entriesOf, type Draft } from "./model";
 
@@ -37,15 +37,15 @@ export function BookPages(props: { book: Draft }) {
       <div ref={pages} class="book-pages" style={bookVars(own().color)}>
         <div class="book-cover"><CoverText name={props.book.name} by={own().by} /></div>
         <section class={`book-page ${own().paper}`}>
-          <h1>{nameOf(props.book.name)}</h1>
+          <h1><Named text={nameOf(props.book.name)} /></h1>
           <Prose text={own().about} />
-          <ol class="toc"><For each={written()}>{(c) => <li><span>{c.title || "Untitled chapter"}</span><span>{countOf(c.entries.filter((e) => e.kind !== "text").length)}</span></li>}</For></ol>
+          <ol class="toc"><For each={written()}>{(c) => <li><span><Named text={c.title || "Untitled chapter"} /></span><span>{countOf(c.entries.filter((e) => e.kind !== "text").length)}</span></li>}</For></ol>
           <Show when={credits().length}><p class="credits">Includes material from {credits().join("; ")}. Parts of it may have been changed.</p></Show>
         </section>
         <For each={written()}>
           {(c) => (
             <section class={`book-page ${own().paper}`}>
-              <h1>{c.title || "Untitled chapter"}</h1>
+              <h1><Named text={c.title || "Untitled chapter"} /></h1>
               <div class="columns"><For each={c.entries} fallback={<p class="blank">Nothing in this chapter yet.</p>}>{(e) => <div><EntryView entry={e} /></div>}</For></div>
             </section>
           )}

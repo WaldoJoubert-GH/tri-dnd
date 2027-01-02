@@ -18,6 +18,7 @@ import CircleX from "lucide-solid/icons/circle-x";
 import WandSparkles from "lucide-solid/icons/wand-sparkles";
 import { Button, FIELD, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
+import { DiceText } from "./bits";
 import { NUMBERS, asks, baseName, isTaken, missing, openSlots, takeFeat, type Feat } from "./feats";
 import { ABILITY_ICON } from "./icons";
 import { library } from "./library";
@@ -63,7 +64,7 @@ export function FeatsPanel(props: { slot?: string; /** Starts with writing one. 
                       <span class="font-medium">{f.name}</span> <span class="text-xs text-muted-foreground">{f.kind}</span>
                       <Show when={missing(c, f).length}><span class="ml-2 text-xs text-destructive">Needs {missing(c, f).join(" and ")}</span></Show>
                     </summary>
-                    <p class="py-2 text-[0.8125rem] whitespace-pre-line text-muted-foreground">{f.text}</p>
+                    <p class="py-2 text-[0.8125rem] whitespace-pre-line text-muted-foreground"><DiceText text={f.text} what={f.name} /></p>
                   </details>
                   <Show when={!isTaken(c, f)} fallback={<span class="flex h-8 items-center gap-1 px-2.5 text-muted-foreground"><Check class="size-4" /> Taken</span>}>
                     <Button size="sm" variant="outline" aria-label={`Choose ${f.name}`} onClick={() => setPicked(f)}>Choose</Button>
@@ -153,7 +154,7 @@ function Choices(props: { feat: Feat; slot?: string; only?: string; onBack: () =
         </Show>
         <Show
           when={own}
-          fallback={<p class="text-[0.8125rem] whitespace-pre-line text-muted-foreground">{feat.text}</p>}
+          fallback={<p class="text-[0.8125rem] whitespace-pre-line text-muted-foreground"><DiceText text={feat.text} what={feat.name} /></p>}
         >
           <Field label="Name" icon={Tag}>{(id) => <Text id={id} maxLength={80} value={d.name} onInput={(e) => setD("name", e.currentTarget.value)} />}</Field>
           <Field label="What it does" icon={FileText}>{(id) => <textarea id={id} class={`${FIELD} h-auto! min-h-32 resize-y`} value={d.text} onInput={(e) => setD("text", e.currentTarget.value)} />}</Field>

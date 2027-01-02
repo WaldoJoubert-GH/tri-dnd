@@ -53,7 +53,7 @@ export function Journal() {
   }
 
   return (
-    <div class="grid min-h-0 flex-1 gap-3 px-4 py-3 lg:grid-cols-[clamp(13rem,18vw,17rem)_minmax(0,1fr)_clamp(14rem,20vw,19rem)]">
+    <div class="grid min-h-0 flex-1 gap-3 px-4 py-3 @5xl:grid-cols-[clamp(13rem,18cqw,17rem)_minmax(0,1fr)_clamp(14rem,20cqw,19rem)]">
       <nav class="frame flex min-h-0 flex-col p-2" aria-label="Pages">
         <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           <For each={KINDS}>

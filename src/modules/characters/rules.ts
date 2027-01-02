@@ -1,6 +1,6 @@
 // The rules as plain functions: no state and no page. The ones that change a character change the one they're given.
 import { type Group, keptIndex } from "../dice/pool";
-import type { Ability, Caster, Character, FeatNumbers, RollMode } from "./types";
+import type { Ability, Caster, Character, FeatNumbers, RollMode, Spell } from "./types";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 export const ABILITY_LABEL: Record<Ability, string> = {
@@ -137,19 +137,37 @@ export function parseDice(text: string): Dice | null {
   return { count: m[1] === "" ? 1 : Number(m[1]), sides: Number(m[2]), bonus: Number(m[3] ?? 0) };
 }
 
+/** Dice written in a sentence: d20, 2d6+3 or 1d8 + 2d6. */
+export const DICE_IN_TEXT = /(?<![\w+])(?:[1-9]\d?)?d[1-9]\d{0,2}(?:\s?\+\s?(?:[1-9]\d?)?d[1-9]\d{0,2})*(?:\s?[+−-]\s?\d+)?(?!\w)/gi;
+
+/** Plain text cut at its dice: every second part is some. Brackets right around them stay with them. */
+export const splitDice = (text: string) => text.split(new RegExp(`(\\(${DICE_IN_TEXT.source}\\)|${DICE_IN_TEXT.source})`, "gi"));
+
+/** What to throw for dice of one or more sizes, and what's added. Null when it can't be read. */
+export function readPool(text: string): { groups: Group[]; bonus: number } | null {
+  const parts = text.replace(/\s/g, "").replace(/−/g, "-").split(/(?=[+-])/).map((t) => parseDice(t.replace(/^\+/, "")));
+  if (!parts.every((d) => d !== null)) return null;
+  return { groups: parts.filter((d) => d.count).map(({ count, sides }) => ({ count, sides })), bonus: parts.reduce((n, d) => n + d.bonus, 0) };
+}
+
 export function formatDice(d: Dice) {
   if (!d.count) return String(d.bonus);
   return `${d.count}d${d.sides}${d.bonus ? signed(d.bonus) : ""}`;
 }
 
-/** A spell's dice at the slot it's cast with, or a cantrip's at the character's level. */
-export function spellDice(s: { level: number; dice: string; perLevel: string }, slot: number, characterLevel: number) {
-  const base = parseDice(s.dice);
+/** The levels a cantrip's dice go up at, unless it has levels of its own. */
+export const CANTRIP_LEVELS = [5, 11, 17];
+
+type Rolls = Pick<Spell, "level" | "dice" | "perLevel" | "byLevel">;
+/** The levels a spell has dice of its own for, lowest first. */
+export const ownLevels = (s: Pick<Spell, "byLevel">) => (s.byLevel ?? []).filter((x) => parseDice(x.dice)).toSorted((a, b) => a.level - b.level);
+
+/** A spell's dice at the slot it's cast with and the character's level. */
+export function spellDice(s: Rolls, slot: number, characterLevel: number) {
+  const own = ownLevels(s);
+  const base = parseDice(own.findLast((x) => x.level <= characterLevel)?.dice ?? s.dice);
   if (!base) return null;
-  if (s.level === 0) {
-    const times = 1 + [5, 11, 17].filter((l) => characterLevel >= l).length;
-    return { ...base, count: base.count * times };
-  }
+  if (s.level === 0) return own.length ? base : { ...base, count: base.count * (1 + CANTRIP_LEVELS.filter((l) => characterLevel >= l).length) };
   const per = parseDice(s.perLevel);
   const up = Math.max(0, slot - s.level);
   return per ? { ...base, count: base.count + per.count * up, bonus: base.bonus + per.bonus * up } : base;
@@ -228,4 +246,15 @@ export function clamp(c: Character) {
   const slots = characterSlots(c);
   c.slotsUsed = slots.map((max, i) => within(c.slotsUsed[i] ?? 0, 0, max));
   return c;
+}
+
+// ---- schools of magic
+
+export const SCHOOLS = ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"];
+
+/** "Level 1 evocation" or "Evocation cantrip", as the rules have it. */
+export function spellKind(level: number, school = "") {
+  const of = school.trim();
+  if (level) return `Level ${level}${of && ` ${of.toLowerCase()}`}`;
+  return of ? `${of[0].toUpperCase()}${of.slice(1)} cantrip` : "Cantrip";
 }

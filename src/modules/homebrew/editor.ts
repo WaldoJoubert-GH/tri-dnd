@@ -1,7 +1,7 @@
 // The book that's open in the workshop: its changes, saved as they're made, and what's picked in it.
 
 import { createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
-import { createStore, produce, unwrap } from "solid-js/store";
+import { createStore, produce, reconcile, unwrap } from "solid-js/store";
 import { saveBook } from "../characters/books";
 import { message } from "../../shared/ui/toast";
 import { entriesOf, toBook, type Chapter, type Draft, type Entry } from "./model";
@@ -82,6 +82,12 @@ export function createEditor(draft: Draft) {
     book, edit, picked, pick, text, dirty, status, error, finish, entry, chapter,
     chapterOf: (id: string) => chapterOf(book, id),
 
+    /** Swaps in an edited copy of the whole book. */
+    replace(next: Draft) {
+      setBook(reconcile(next));
+      // What was picked may be gone.
+      if (!entry() && !chapter()) pick(null);
+    },
     /** Adds an entry after the picked one, or at the end of the chapter, and picks it. */
     add(e: Entry) {
       const p = picked();

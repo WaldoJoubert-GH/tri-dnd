@@ -132,6 +132,11 @@
 .frame::before { z-index: -1; background: var(--card); -webkit-mask-box-image: var(--frame-fill) 32 fill / var(--frame) stretch; }
 .frame::after { background: var(--primary); -webkit-mask-box-image: var(--frame-line) 32 / var(--frame) stretch; }
 
+/* Dice in a text, to roll (DiceText in characters/bits.tsx), and the brackets around them. */
+mark { background: none; color: var(--primary); }
+.dice { font-weight: 600; color: var(--primary); text-decoration: underline dotted; text-underline-offset: 3px; }
+.dice:hover { text-decoration-style: solid; }
+
 /* In a layer, so Tailwind's utilities win over it. */
 @layer base {
   * { @apply border-border; }
@@ -203,3 +208,13 @@ dialog.dialog-scrim::backdrop { background: transparent; }
 .md li { margin: 2px 0; }
 .md a { color: var(--primary); }
 .md code { font: 12px var(--mono); background: var(--background); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; }
+
+/* What the assistant writes (agent/AssistantPanel.tsx). */
+.answer > * + * { margin-top: 8px; }
+.answer :is(ul, ol) { padding-left: 20px; }
+.answer ul { list-style: disc; }
+.answer ol { list-style: decimal; }
+.answer li + li { margin-top: 4px; }
+.answer table { display: block; overflow-x: auto; font-size: 12px; }
+.answer :is(th, td) { padding: 2px 8px 2px 0; text-align: left; }
+.answer pre { overflow-x: auto; }

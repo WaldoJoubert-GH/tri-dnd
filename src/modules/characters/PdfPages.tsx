@@ -38,7 +38,7 @@ function blocks(c: Character, o: PdfOptions): HTMLElement[] {
   const spellLine = (s: Spell) => {
     const d = spellDice(s, s.level, c.level);
     if (d && s.type === "healing") d.bonus += abilityMod(c, c.castAbility);
-    return [COST[s.cost], s.range, s.concentration && "concentration", d && `${formatDice(d)} ${s.type}`].filter(Boolean).join(", ");
+    return [s.school, COST[s.cost], s.range, s.concentration && "concentration", d && `${formatDice(d)} ${s.type}`].filter(Boolean).join(", ");
   };
 
   if (c.attacks.length) {

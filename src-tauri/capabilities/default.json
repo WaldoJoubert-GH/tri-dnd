@@ -8,6 +8,13 @@
     "core:window:allow-destroy",
     "opener:default",
     "updater:default",
-    "process:allow-restart"
+    "process:allow-restart",
+    { "identifier": "http:default", "allow": [
+      { "url": "https://api.anthropic.com/*" },
+      { "url": "https://api.openai.com/*" },
+      { "url": "https://generativelanguage.googleapis.com/*" },
+      { "url": "https://openrouter.ai/*" },
+      { "url": "https://opencode.ai/*" }
+    ] }
   ]
 }

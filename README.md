@@ -49,7 +49,20 @@ A character's look (`look.ts`, `Backdrop.tsx`, `AppearancePanel.tsx`) follows tr
 
 `src/modules/homebrew/` is for writing books. `model.ts` has the kinds of entries and their fields: a new field there gets its place in the form, and is filled in for books saved before it. A homebrew book is saved as one of the books above, by `books.rs`, with a key that starts with `own:`. What was written is under `own`, and `toBook` works out the spells, weapons, gear, feats and features the rules lookup reads from it. House rules are only there to read: they don't change a sheet's numbers.
 
-`editor.ts` is the open book and its autosave, `Workshop.tsx` the screen, `TryPanel.tsx` tries an entry out on a copy of a character, and `BookPages.tsx` is the finished book, printed the way a character's PDF is. `copy.ts` starts an entry from the free rules or another book and keeps the credit, which the finished book has to show. Books can come from other people, so `readDraft` checks everything in a file, and `prose.ts` leaves out links, pictures and anything else that could load or run. `prototype/homebrew.html` has the designs it was picked from.
+`HomebrewPage.tsx` is the books on the first screen, under the characters; `prototype/sheet-books/first-screen.html` has the designs it was picked from. `editor.ts` is the open book and its autosave, `Workshop.tsx` the screen, `TryPanel.tsx` tries an entry out on a copy of a character, and `BookPages.tsx` is the finished book, printed the way a character's PDF is. `Writing.tsx` is the box for Markdown, which shows it rendered until it's clicked. `suggest.ts` lists what the free rules and the other books have in a field, to pick from in the form. `copy.ts` starts an entry from the free rules or another book and keeps the credit, which the finished book has to show. Books can come from other people, so `readDraft` checks everything in a file, and `prose.ts` leaves out links, pictures and anything else that could load or run. `prototype/homebrew.html` has the designs it was picked from.
+
+## Assistant
+
+`src/modules/agent/` is the panel beside a sheet or a homebrew book (Ctrl K) where a player asks things or says what they want, and a model they have an API key for fills it in. It's built on [pi](https://www.npmjs.com/package/@earendil-works/pi-agent-core), and loaded when it's first opened.
+
+- `sheetTools.ts` and `bookTools.ts` are everything it can read and change, and what it's told about its work. A tool works on a plain copy and goes by the same rules as the page: `rules.ts`, `library.ts` and `feats.ts` for a sheet, and the fields in `homebrew/model.ts` for a book, where a new field or kind of entry needs nothing here. It returns the line shown to the player, or throws what's wrong in words the model can act on. Something new to change is a new tool there, with a test. What both share is in `tool.ts`.
+- `session.ts` is one conversation. All the changes in a message are tried on a copy, shown on one card, and are made together once the player agrees, or right away with Apply without asking. Undo puts back only what the card changed.
+- `chats.ts` keeps one chat for each character and book in the database (`src-tauri/src/chats.rs`), until New chat is pressed.
+- `ChangeWindow.tsx` is the window for a change on a card, made from the parameters of its tool. `details` on a tool adds what the model left out, such as the fields of the entry it changes.
+- `providers.ts` has the providers, and the model each starts with. A provider with another address also needs it in `src-tauri/capabilities/default.json`, as calls go through Rust: most providers don't let web pages call them.
+- `AssistantPanel.tsx` is the panel, and signing in. `SheetAssistant.tsx` and `BookAssistant.tsx` put it beside a sheet and a book.
+
+The API key is kept by the system (Credential Manager on Windows, the keychain on macOS) through `src-tauri/src/assistant.rs`, and never in `state.json`. What the model writes is shown without links or pictures (`prose.ts`), which could carry what it has read elsewhere.
 
 ## State
 

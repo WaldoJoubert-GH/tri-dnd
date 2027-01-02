@@ -30,7 +30,8 @@ fn save(db: &Connection, key: &str, data: &str) -> Res<()> {
 
 fn delete(db: &Connection, key: &str) -> Res<()> {
     db.execute("DELETE FROM books WHERE key = ?", [key]).map_err(err)?;
-    Ok(())
+    // What was said about it goes with it.
+    crate::chats::clear(db, key)
 }
 
 // Async, so reading or writing a large book doesn't hold up the window.

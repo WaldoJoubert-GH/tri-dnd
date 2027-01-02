@@ -62,9 +62,10 @@ type Option = [value: string, label: string, disabled?: boolean];
 
 /**
  * A combo box: type to narrow the options down, or open it and pick one. With `free`, what's typed can be something that
- * isn't listed, and is handed over as it is when it's finished (Enter, or leaving the field).
+ * isn't listed, and is handed over as it is when it's finished (Enter, or leaving the field), or with `live` while it's
+ * typed. With `parts`, which takes a list written with commas apart, several can be picked.
  */
-export function Select(props: { value: string; onChange: (v: string) => void; options: Option[]; id?: string; label?: string; class?: string; free?: boolean; placeholder?: string }) {
+export function Select(props: { value: string; onChange: (v: string) => void; options: Option[]; id?: string; label?: string; class?: string; free?: boolean; live?: boolean; parts?: (text: string) => string[]; max?: number; invalid?: boolean; placeholder?: string }) {
   const listId = createUniqueId();
   let box!: HTMLDivElement, input!: HTMLInputElement;
   const [open, setOpen] = createSignal(false);
@@ -74,8 +75,15 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
   const [active, setActive] = createSignal<string>();
   const shown = () => props.options.find(([v]) => v === props.value)?.[1] ?? (props.free ? props.value : "");
   const same = (text: string) => props.options.find(([, label, off]) => !off && label.toLowerCase() === text.trim().toLowerCase());
+  /** What's being looked for: of a list, the part that's being typed. */
+  const sought = () => {
+    const text = typed();
+    return text === undefined ? "" : props.parts ? props.parts(text).at(-1)! : text.trim();
+  };
+  const picked = createMemo(() => new Set(props.parts ? props.parts(props.value).map((x) => x.toLowerCase()) : []));
+  const isPicked = (v: string) => (props.parts ? picked().has(v.toLowerCase()) : v === props.value);
   const matches = createMemo(() => {
-    const find = typed()?.trim().toLowerCase();
+    const find = sought().toLowerCase();
     return find ? props.options.filter(([, label]) => label.toLowerCase().includes(find)) : props.options;
   });
   const optionId = (v: string) => `${listId}-${props.options.findIndex(([x]) => x === v)}`;
@@ -83,20 +91,34 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
 
   const show = () => {
     if (open()) return;
-    setActive(props.options.some(([v]) => v === props.value) ? props.value : undefined);
+    setActive(!props.parts && props.options.some(([v]) => v === props.value) ? props.value : undefined);
     setOpen(true);
   };
   const close = () => {
     setOpen(false);
     setTyped(undefined);
   };
+  const hand = (v: string) => {
+    if (v !== props.value) props.onChange(v);
+  };
   const pick = (v: string) => {
     close();
-    if (v !== props.value) props.onChange(v);
+    hand(v);
+  };
+  /** Picks an option. In a list it takes the place of the part being typed, or is put in or taken out, and the list stays open. */
+  const choose = (v: string) => {
+    if (!props.parts) return pick(v);
+    const typing = Boolean(sought()), all = props.parts(typed() ?? props.value);
+    const rest = (typing ? all.slice(0, -1) : all).filter(Boolean), without = rest.filter((x) => x.toLowerCase() !== v.toLowerCase());
+    const next = without.length === rest.length ? [...rest, v] : typing ? rest : without;
+    setTyped(undefined);
+    setActive(typing ? undefined : v);
+    hand(next.join(", "));
   };
   /** Takes what was typed, or puts back what was there when it's nothing that can be picked. */
   const finish = () => {
     const text = typed();
+    if (text !== undefined && props.parts) return pick(text.replace(/[\s,]+$/, "").trim());
     const option = text === undefined ? undefined : same(text);
     if (option) pick(option[0]);
     else if (text !== undefined && props.free) pick(text.trim());
@@ -119,7 +141,7 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
       e.preventDefault();
       const on = matches().find(([v, , off]) => !off && v === active());
       if (!open()) show();
-      else if (on) pick(on[0]);
+      else if (on) choose(on[0]);
       else finish();
     } else if (e.key === "Escape" && open()) {
       // Only closes the list, not the window it's in.
@@ -165,6 +187,7 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
         id={listId}
         popover="manual"
         role="listbox"
+        aria-multiselectable={props.parts ? true : undefined}
         aria-label={props.label ?? "Options"}
         class="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-md border bg-popover p-1 text-sm font-normal text-popover-foreground shadow-lg"
         // Typing goes on in the field, and a label around it doesn't open it again.
@@ -176,14 +199,14 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
             <div
               id={optionId(v)}
               role="option"
-              aria-selected={v === props.value}
+              aria-selected={isPicked(v)}
               aria-disabled={off}
               class={`flex items-start gap-2 rounded-sm px-2 py-1.5 ${off ? "opacity-50" : "cursor-pointer"} ${isActive(v) ? "bg-accent text-accent-foreground" : ""}`}
               onPointerMove={() => !off && setActive(v)}
-              onClick={() => !off && pick(v)}
+              onClick={() => !off && choose(v)}
             >
               <span class="min-w-0 flex-1">{label}</span>
-              <Check class={`mt-0.5 size-4 shrink-0 ${v === props.value ? "" : "invisible"}`} />
+              <Check class={`mt-0.5 size-4 shrink-0 ${isPicked(v) ? "" : "invisible"}`} />
             </div>
           )}
         </For>
@@ -192,7 +215,7 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
   };
 
   return (
-    <div ref={box} class={`${FIELD} flex items-center gap-1 pr-2! has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-ring ${props.class ?? ""}`}>
+    <div ref={box} class={`${FIELD} flex items-center gap-1 pr-2! has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-ring ${props.invalid ? "border-destructive!" : ""} ${props.class ?? ""}`}>
       <input
         ref={input}
         type="text"
@@ -200,12 +223,13 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
         role="combobox"
         aria-label={props.label}
         aria-autocomplete="list"
+        aria-invalid={props.invalid}
         aria-expanded={open()}
         aria-controls={open() ? listId : undefined}
         aria-activedescendant={open() && matches().some(([v]) => isActive(v)) ? optionId(active()!) : undefined}
         autocomplete="off"
         spellcheck={false}
-        maxLength={props.free ? 80 : undefined}
+        maxLength={props.free ? (props.max ?? 80) : undefined}
         placeholder={props.placeholder}
         class="h-full w-full min-w-0 flex-1 bg-transparent text-ellipsis outline-none! placeholder:text-muted-foreground"
         value={typed() ?? shown()}
@@ -214,12 +238,14 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
           show();
           setTyped(text);
           // Something of your own isn't swapped for an option that only looks like it.
-          setActive((props.free ? same(text) : same(text) ?? (text.trim() ? matches().find(([, , off]) => !off) : undefined))?.[0]);
+          if (props.live) props.onChange(text);
+          setActive((props.free ? same(sought()) : same(text) ?? (text.trim() ? matches().find(([, , off]) => !off) : undefined))?.[0]);
         }}
         onClick={() => {
           if (open()) return;
           show();
-          input.select();
+          // A list is added to, not written over.
+          if (!props.parts) input.select();
         }}
         on:keydown={key}
         onBlur={finish}
@@ -230,7 +256,7 @@ export function Select(props: { value: string; onChange: (v: string) => void; op
           e.preventDefault();
           if (open()) return finish();
           input.focus();
-          input.select();
+          if (!props.parts) input.select();
           show();
         }}
         onClick={(e: MouseEvent) => e.preventDefault()}

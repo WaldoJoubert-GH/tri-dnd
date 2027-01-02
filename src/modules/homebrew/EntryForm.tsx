@@ -1,53 +1,19 @@
 // The form an entry is written in.
 
-import { For, Match, Show, Switch, createSignal, type JSX } from "solid-js";
-import Bold from "lucide-solid/icons/letter-b";
+import { For, Match, Show, Switch, createMemo, createSignal, type JSX } from "solid-js";
 import BookOpen from "lucide-solid/icons/book-open";
-import Dices from "lucide-solid/icons/dices";
-import Heading from "lucide-solid/icons/heading-3";
-import Italic from "lucide-solid/icons/italic";
-import List from "lucide-solid/icons/list";
 import Plus from "lucide-solid/icons/plus";
-import Quote from "lucide-solid/icons/quote";
 import Trash from "lucide-solid/icons/trash";
-import { Button, FIELD, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
-import { Glyph, type Icon } from "../../shared/ui/icon";
+import WandSparkles from "lucide-solid/icons/wand-sparkles";
+import { Button, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
 import { parseDice } from "../characters/rules";
+import { ByLevel } from "../characters/ByLevel";
 import { books, freeRules } from "../characters/books";
 import { sources, type Source } from "./copy";
 import type { Editor } from "./editor";
-import { KINDS, newRow, type Entry, type FieldDef, type Row } from "./model";
-
-// ---- writing, with buttons for its Markdown
-
-const lines = (s: string, mark: string) => s.split("\n").map((l) => mark + l).join("\n");
-const FORMAT: [label: string, icon: Icon, block: boolean, make: (picked: string) => string][] = [
-  ["Bold", Bold, false, (s) => `**${s || "bold"}**`],
-  ["Italic", Italic, false, (s) => `*${s || "italic"}*`],
-  ["Heading", Heading, true, (s) => `### ${s || "Heading"}\n\n`],
-  ["List", List, true, (s) => lines(s || "First\nSecond", "- ")],
-  ["Read aloud", Quote, true, (s) => lines(s || "Read this to the players.", "> ")],
-  ["Random table", Dices, true, () => "| d4 | What happens |\n| --- | --- |\n| 1 | First |\n| 2 | Second |\n| 3 | Third |\n| 4 | Fourth |\n"],
-];
-
-export function Writing(props: { value: string; onInput: (text: string) => void; id?: string; label?: string; tall?: boolean }) {
-  let area!: HTMLTextAreaElement;
-  const put = (block: boolean, make: (picked: string) => string) => {
-    const { selectionStart: from, selectionEnd: to, value } = area;
-    const before = block && from && !value.slice(0, from).endsWith("\n\n") ? (value[from - 1] === "\n" ? "\n" : "\n\n") : "";
-    area.focus();
-    // Deprecated, but nothing else keeps the field's own undo.
-    document.execCommand("insertText", false, before + make(value.slice(from, to)));
-  };
-  return (
-    <div class="grid">
-      <div role="group" aria-label="Formatting" class="flex flex-wrap rounded-t-md border border-b-0 border-input p-0.5">
-        <For each={FORMAT}>{([label, icon, block, make]) => <Button size="icon" variant="ghost" class="text-muted-foreground" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={() => put(block, make)}><Glyph icon={icon} class="" /></Button>}</For>
-      </div>
-      <textarea ref={area} id={props.id} aria-label={props.label} class={`${FIELD} h-auto! resize-y rounded-t-none! py-2! leading-relaxed field-sizing-content ${props.tall ? "min-h-80" : "min-h-32"}`} value={props.value} onInput={(e) => props.onInput(e.currentTarget.value)} />
-    </div>
-  );
-}
+import { KINDS, entriesOf, newRow, type Entry, type FieldDef, type Row } from "./model";
+import { parts, suggestions } from "./suggest";
+import { Writing } from "./Writing";
 
 // ---- starting from something that's already there
 
@@ -70,7 +36,7 @@ function CopyPanel(props: { entry: Entry; onPick: (s: Source) => void; onClose: 
 
 // ---- the form
 
-export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.Element }) {
+export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.Element; onAsk: () => void }) {
   const { editor } = props;
   const def = () => KINDS[props.entry.kind];
   const edit = (change: (e: Entry) => void) => editor.editEntry(props.entry.id, change);
@@ -79,9 +45,19 @@ export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.El
   const [copying, setCopying] = createSignal(false);
   const copyable = () => !["text", "rule", "creature"].includes(props.entry.kind);
 
+  // This book changes with everything that's written, and the others don't.
+  const others = createMemo(() => books().filter((b) => b.key !== editor.book.key), undefined, { equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) });
+  const found = createMemo(() => suggestions(props.entry.kind, freeRules, others()));
+  /** This book's own names for a field that lists them, which go first. */
+  const own = (key: string) => {
+    const kind = def().fields.find((f) => f.key === key)?.names;
+    return kind ? entriesOf(editor.book.own).filter((e) => e.kind === kind).map((e) => e.name.trim()).filter(Boolean) : [];
+  };
+  const options = createMemo(() => Object.fromEntries(Object.entries(found()).map(([key, all]) => [key, [...new Set([...own(key), ...all])].map((v): [string, string] => [v, v])])));
+
   const copy = (s: Source) => {
-    const { name, text, values, rows, credit } = s.make();
-    edit((e) => void Object.assign(e, { name, text, values, rows, credit }));
+    const { name, text, values, rows, byLevel, credit } = s.make();
+    edit((e) => void Object.assign(e, { name, text, values, rows, byLevel, credit }));
     setCopying(false);
   };
   const input = (f: FieldDef, id: string) => {
@@ -92,6 +68,7 @@ export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.El
       <Switch fallback={<Text id={id} value={String(value())} placeholder={f.placeholder} aria-invalid={wrong()} class={wrong() ? "border-destructive!" : ""} onInput={(e) => set(e.currentTarget.value)} />}>
         <Match when={f.type === "number"}><Num id={id} min={-999} max={999} value={Number(value())} onChange={set} /></Match>
         <Match when={f.type === "select"}><Select id={id} value={String(value())} options={f.options!} onChange={set} /></Match>
+        <Match when={options()[f.key]?.length}><Select free live id={id} max={500} parts={f.many ? parts : undefined} value={String(value())} options={options()[f.key]} placeholder={f.placeholder} invalid={wrong()} onChange={set} /></Match>
       </Switch>
     );
   };
@@ -100,7 +77,12 @@ export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.El
     <div class="grid content-start gap-4">
       <div class="flex flex-wrap items-center gap-2"><h2 class="mr-auto text-lg font-semibold">{def().one}</h2>{props.actions}</div>
       <Show when={props.entry.kind !== "text"}><Field label="Name">{(id) => <Text id={id} data-name value={props.entry.name} onInput={(e) => edit((x) => void (x.name = e.currentTarget.value))} />}</Field></Show>
-      <Show when={empty() && copyable()}><div><Button variant="outline" onClick={() => setCopying(true)}><BookOpen /> Start from one in the rules</Button></div></Show>
+      <Show when={empty()}>
+        <div class="flex flex-wrap gap-2">
+          <Show when={copyable()}><Button variant="outline" onClick={() => setCopying(true)}><BookOpen /> Start from one in the rules</Button></Show>
+          <Button variant="outline" onClick={props.onAsk}><WandSparkles /> Describe it to the assistant</Button>
+        </div>
+      </Show>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] items-start gap-4 empty:hidden">
         <For each={def().fields}>
           {(f) => (
@@ -112,6 +94,7 @@ export function EntryForm(props: { editor: Editor; entry: Entry; actions: JSX.El
           )}
         </For>
       </div>
+      <Show when={props.entry.kind === "spell"}><ByLevel value={props.entry.byLevel} dice={String(props.entry.values.dice)} cantrip={props.entry.values.level === "0"} onChange={(all) => edit((e) => void (e.byLevel = all))} /></Show>
       <Field label={props.entry.kind === "text" ? "Text" : "Description"}>{(id) => <Writing id={id} tall={props.entry.kind === "text"} value={props.entry.text} onInput={(t) => edit((e) => void (e.text = t))} />}</Field>
       <Show when={def().row}>
         {(row) => (

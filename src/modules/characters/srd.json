@@ -3,6 +3,7 @@
   {
    "name": "Acid Arrow",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "90 ft",
    "concentration": false,
@@ -18,6 +19,7 @@
   {
    "name": "Acid Splash",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -34,6 +36,7 @@
   {
    "name": "Aid",
    "level": 2,
+   "school": "Abjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -53,6 +56,7 @@
   {
    "name": "Alarm",
    "level": 1,
+   "school": "Abjuration",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -69,6 +73,7 @@
   {
    "name": "Alter Self",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -85,6 +90,7 @@
   {
    "name": "Animal Friendship",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -102,6 +108,7 @@
   {
    "name": "Animal Messenger",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -119,6 +126,7 @@
   {
    "name": "Animal Shapes",
    "level": 8,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -134,6 +142,7 @@
   {
    "name": "Animate Dead",
    "level": 3,
+   "school": "Necromancy",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -150,6 +159,7 @@
   {
    "name": "Animate Objects",
    "level": 5,
+   "school": "Transmutation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -167,6 +177,7 @@
   {
    "name": "Antilife Shell",
    "level": 5,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -182,6 +193,7 @@
   {
    "name": "Antimagic Field",
    "level": 8,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -198,6 +210,7 @@
   {
    "name": "Antipathy/Sympathy",
    "level": 8,
+   "school": "Enchantment",
    "cost": "other",
    "range": "60 ft",
    "concentration": false,
@@ -215,6 +228,7 @@
   {
    "name": "Arcane Eye",
    "level": 4,
+   "school": "Divination",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -230,6 +244,7 @@
   {
    "name": "Arcane Hand",
    "level": 5,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -246,6 +261,7 @@
   {
    "name": "Arcane Lock",
    "level": 2,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -261,6 +277,7 @@
   {
    "name": "Arcane Sword",
    "level": 7,
+   "school": "Evocation",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -277,6 +294,7 @@
   {
    "name": "Arcanist's Magic Aura",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -292,6 +310,7 @@
   {
    "name": "Astral Projection",
    "level": 9,
+   "school": "Necromancy",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -309,6 +328,7 @@
   {
    "name": "Augury",
    "level": 2,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -326,6 +346,7 @@
   {
    "name": "Aura of Life",
    "level": 4,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -342,6 +363,7 @@
   {
    "name": "Awaken",
    "level": 5,
+   "school": "Transmutation",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -358,6 +380,7 @@
   {
    "name": "Bane",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -375,6 +398,7 @@
   {
    "name": "Banishment",
    "level": 4,
+   "school": "Abjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -394,6 +418,7 @@
   {
    "name": "Barkskin",
    "level": 2,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Touch",
    "concentration": false,
@@ -410,6 +435,7 @@
   {
    "name": "Beacon of Hope",
    "level": 3,
+   "school": "Abjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -425,6 +451,7 @@
   {
    "name": "Befuddlement",
    "level": 8,
+   "school": "Enchantment",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -443,6 +470,7 @@
   {
    "name": "Bestow Curse",
    "level": 3,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -460,6 +488,7 @@
   {
    "name": "Black Tentacles",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -475,6 +504,7 @@
   {
    "name": "Blade Barrier",
    "level": 6,
+   "school": "Evocation",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -490,6 +520,7 @@
   {
    "name": "Bless",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -506,6 +537,7 @@
   {
    "name": "Blight",
    "level": 4,
+   "school": "Necromancy",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -524,6 +556,7 @@
   {
    "name": "Blindness/Deafness",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -542,6 +575,7 @@
   {
    "name": "Blink",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -558,6 +592,7 @@
   {
    "name": "Blur",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -574,6 +609,7 @@
   {
    "name": "Burning Hands",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -590,6 +626,7 @@
   {
    "name": "Call Lightning",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -605,6 +642,7 @@
   {
    "name": "Calm Emotions",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -621,6 +659,7 @@
   {
    "name": "Chain Lightning",
    "level": 6,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -637,6 +676,7 @@
   {
    "name": "Charm Monster",
    "level": 4,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -656,6 +696,7 @@
   {
    "name": "Charm Person",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -675,6 +716,7 @@
   {
    "name": "Chill Touch",
    "level": 0,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -692,6 +734,7 @@
   {
    "name": "Chromatic Orb",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "90 ft",
    "concentration": false,
@@ -708,6 +751,7 @@
   {
    "name": "Circle of Death",
    "level": 6,
+   "school": "Necromancy",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -725,6 +769,7 @@
   {
    "name": "Clairvoyance",
    "level": 3,
+   "school": "Divination",
    "cost": "other",
    "range": "1 mile",
    "concentration": true,
@@ -743,6 +788,7 @@
   {
    "name": "Clone",
    "level": 8,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -758,6 +804,7 @@
   {
    "name": "Cloudkill",
    "level": 5,
+   "school": "Conjuration",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -774,6 +821,7 @@
   {
    "name": "Color Spray",
    "level": 1,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -791,6 +839,7 @@
   {
    "name": "Command",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -808,6 +857,7 @@
   {
    "name": "Commune",
    "level": 5,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -823,6 +873,7 @@
   {
    "name": "Commune with Nature",
    "level": 5,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -839,6 +890,7 @@
   {
    "name": "Comprehend Languages",
    "level": 1,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -857,6 +909,7 @@
   {
    "name": "Compulsion",
    "level": 4,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -872,6 +925,7 @@
   {
    "name": "Cone of Cold",
    "level": 5,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -889,6 +943,7 @@
   {
    "name": "Confusion",
    "level": 4,
+   "school": "Enchantment",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -907,6 +962,7 @@
   {
    "name": "Conjure Animals",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -923,6 +979,7 @@
   {
    "name": "Conjure Celestial",
    "level": 7,
+   "school": "Conjuration",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -938,6 +995,7 @@
   {
    "name": "Conjure Elemental",
    "level": 5,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -954,6 +1012,7 @@
   {
    "name": "Conjure Fey",
    "level": 6,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -969,6 +1028,7 @@
   {
    "name": "Conjure Minor Elementals",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -985,6 +1045,7 @@
   {
    "name": "Conjure Woodland Beings",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1001,6 +1062,7 @@
   {
    "name": "Contact Other Plane",
    "level": 5,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -1017,6 +1079,7 @@
   {
    "name": "Contagion",
    "level": 5,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -1033,6 +1096,7 @@
   {
    "name": "Contingency",
    "level": 6,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -1048,6 +1112,7 @@
   {
    "name": "Continual Flame",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -1065,6 +1130,7 @@
   {
    "name": "Control Water",
    "level": 4,
+   "school": "Transmutation",
    "cost": "action",
    "range": "300 ft",
    "concentration": true,
@@ -1082,6 +1148,7 @@
   {
    "name": "Control Weather",
    "level": 8,
+   "school": "Transmutation",
    "cost": "other",
    "range": "Self",
    "concentration": true,
@@ -1099,6 +1166,7 @@
   {
    "name": "Counterspell",
    "level": 3,
+   "school": "Abjuration",
    "cost": "reaction",
    "range": "60 ft",
    "concentration": false,
@@ -1116,6 +1184,7 @@
   {
    "name": "Create Food and Water",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1132,6 +1201,7 @@
   {
    "name": "Create or Destroy Water",
    "level": 1,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1148,6 +1218,7 @@
   {
    "name": "Create Undead",
    "level": 6,
+   "school": "Necromancy",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -1165,6 +1236,7 @@
   {
    "name": "Creation",
    "level": 5,
+   "school": "Illusion",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -1181,6 +1253,7 @@
   {
    "name": "Cure Wounds",
    "level": 1,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -1200,6 +1273,7 @@
   {
    "name": "Dancing Lights",
    "level": 0,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -1217,6 +1291,7 @@
   {
    "name": "Darkness",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1234,6 +1309,7 @@
   {
    "name": "Darkvision",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -1252,6 +1328,7 @@
   {
    "name": "Daylight",
    "level": 3,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -1271,6 +1348,7 @@
   {
    "name": "Death Ward",
    "level": 4,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -1287,6 +1365,7 @@
   {
    "name": "Delayed Blast Fireball",
    "level": 7,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": true,
@@ -1303,6 +1382,7 @@
   {
    "name": "Demiplane",
    "level": 8,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -1320,6 +1400,7 @@
   {
    "name": "Detect Evil and Good",
    "level": 1,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1336,6 +1417,7 @@
   {
    "name": "Detect Magic",
    "level": 1,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1358,6 +1440,7 @@
   {
    "name": "Detect Poison and Disease",
    "level": 1,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1376,6 +1459,7 @@
   {
    "name": "Detect Thoughts",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1393,6 +1477,7 @@
   {
    "name": "Dimension Door",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "500 ft",
    "concentration": false,
@@ -1411,6 +1496,7 @@
   {
    "name": "Disguise Self",
    "level": 1,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -1428,6 +1514,7 @@
   {
    "name": "Disintegrate",
    "level": 6,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -1444,6 +1531,7 @@
   {
    "name": "Dispel Evil and Good",
    "level": 5,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1460,6 +1548,7 @@
   {
    "name": "Dispel Magic",
    "level": 3,
+   "school": "Abjuration",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -1482,6 +1571,7 @@
   {
    "name": "Dissonant Whispers",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -1497,6 +1587,7 @@
   {
    "name": "Divination",
    "level": 4,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -1514,6 +1605,7 @@
   {
    "name": "Divine Favor",
    "level": 1,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -1529,6 +1621,7 @@
   {
    "name": "Divine Smite",
    "level": 1,
+   "school": "Evocation",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -1544,6 +1637,7 @@
   {
    "name": "Divine Word",
    "level": 7,
+   "school": "Evocation",
    "cost": "bonus",
    "range": "30 ft",
    "concentration": false,
@@ -1559,6 +1653,7 @@
   {
    "name": "Dominate Beast",
    "level": 4,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1576,6 +1671,7 @@
   {
    "name": "Dominate Monster",
    "level": 8,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1594,6 +1690,7 @@
   {
    "name": "Dominate Person",
    "level": 5,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1611,6 +1708,7 @@
   {
    "name": "Dragon's Breath",
    "level": 2,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Touch",
    "concentration": true,
@@ -1627,6 +1725,7 @@
   {
    "name": "Dream",
    "level": 5,
+   "school": "Illusion",
    "cost": "other",
    "range": "Special",
    "concentration": false,
@@ -1644,6 +1743,7 @@
   {
    "name": "Druidcraft",
    "level": 0,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1659,6 +1759,7 @@
   {
    "name": "Earthquake",
    "level": 8,
+   "school": "Transmutation",
    "cost": "action",
    "range": "500 ft",
    "concentration": true,
@@ -1676,6 +1777,7 @@
   {
    "name": "Eldritch Blast",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -1691,6 +1793,7 @@
   {
    "name": "Elementalism",
    "level": 0,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1708,6 +1811,7 @@
   {
    "name": "Enhance Ability",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -1728,6 +1832,7 @@
   {
    "name": "Enlarge/Reduce",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -1746,6 +1851,7 @@
   {
    "name": "Ensnaring Strike",
    "level": 1,
+   "school": "Conjuration",
    "cost": "bonus",
    "range": "Self",
    "concentration": true,
@@ -1761,6 +1867,7 @@
   {
    "name": "Entangle",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -1777,6 +1884,7 @@
   {
    "name": "Enthrall",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1793,6 +1901,7 @@
   {
    "name": "Etherealness",
    "level": 7,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -1812,6 +1921,7 @@
   {
    "name": "Expeditious Retreat",
    "level": 1,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Self",
    "concentration": true,
@@ -1829,6 +1939,7 @@
   {
    "name": "Eyebite",
    "level": 6,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1847,6 +1958,7 @@
   {
    "name": "Fabricate",
    "level": 4,
+   "school": "Transmutation",
    "cost": "other",
    "range": "120 ft",
    "concentration": false,
@@ -1862,6 +1974,7 @@
   {
    "name": "Faerie Fire",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -1878,6 +1991,7 @@
   {
    "name": "Faithful Hound",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1893,6 +2007,7 @@
   {
    "name": "False Life",
    "level": 1,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -1909,6 +2024,7 @@
   {
    "name": "Fear",
    "level": 3,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -1927,6 +2043,7 @@
   {
    "name": "Feather Fall",
    "level": 1,
+   "school": "Transmutation",
    "cost": "reaction",
    "range": "60 ft",
    "concentration": false,
@@ -1944,6 +2061,7 @@
   {
    "name": "Find Familiar",
    "level": 1,
+   "school": "Conjuration",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -1959,6 +2077,7 @@
   {
    "name": "Find Steed",
    "level": 2,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -1974,6 +2093,7 @@
   {
    "name": "Find the Path",
    "level": 6,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": true,
@@ -1991,6 +2111,7 @@
   {
    "name": "Find Traps",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -2008,6 +2129,7 @@
   {
    "name": "Finger of Death",
    "level": 7,
+   "school": "Necromancy",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2025,6 +2147,7 @@
   {
    "name": "Fire Bolt",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -2041,6 +2164,7 @@
   {
    "name": "Fire Shield",
    "level": 4,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -2058,6 +2182,7 @@
   {
    "name": "Fire Storm",
    "level": 7,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -2075,6 +2200,7 @@
   {
    "name": "Fireball",
    "level": 3,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -2091,6 +2217,7 @@
   {
    "name": "Flame Blade",
    "level": 2,
+   "school": "Evocation",
    "cost": "bonus",
    "range": "Self",
    "concentration": true,
@@ -2107,6 +2234,7 @@
   {
    "name": "Flame Strike",
    "level": 5,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2122,6 +2250,7 @@
   {
    "name": "Flaming Sphere",
    "level": 2,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2139,6 +2268,7 @@
   {
    "name": "Flesh to Stone",
    "level": 6,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2156,6 +2286,7 @@
   {
    "name": "Floating Disk",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -2171,6 +2302,7 @@
   {
    "name": "Fly",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -2188,6 +2320,7 @@
   {
    "name": "Fog Cloud",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -2206,6 +2339,7 @@
   {
    "name": "Forbiddance",
    "level": 6,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2221,6 +2355,7 @@
   {
    "name": "Forcecage",
    "level": 7,
+   "school": "Evocation",
    "cost": "action",
    "range": "100 ft",
    "concentration": true,
@@ -2238,6 +2373,7 @@
   {
    "name": "Foresight",
    "level": 9,
+   "school": "Divination",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2256,6 +2392,7 @@
   {
    "name": "Freedom of Movement",
    "level": 4,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -2274,6 +2411,7 @@
   {
    "name": "Freezing Sphere",
    "level": 6,
+   "school": "Evocation",
    "cost": "action",
    "range": "300 ft",
    "concentration": false,
@@ -2290,6 +2428,7 @@
   {
    "name": "Gaseous Form",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -2307,6 +2446,7 @@
   {
    "name": "Gate",
    "level": 9,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2325,6 +2465,7 @@
   {
    "name": "Geas",
    "level": 5,
+   "school": "Enchantment",
    "cost": "other",
    "range": "60 ft",
    "concentration": false,
@@ -2344,6 +2485,7 @@
   {
    "name": "Gentle Repose",
    "level": 2,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -2361,6 +2503,7 @@
   {
    "name": "Giant Insect",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2376,6 +2519,7 @@
   {
    "name": "Glibness",
    "level": 8,
+   "school": "Enchantment",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -2392,6 +2536,7 @@
   {
    "name": "Globe of Invulnerability",
    "level": 6,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -2408,6 +2553,7 @@
   {
    "name": "Glyph of Warding",
    "level": 3,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2425,6 +2571,7 @@
   {
    "name": "Goodberry",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -2441,6 +2588,7 @@
   {
    "name": "Grease",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2457,6 +2605,7 @@
   {
    "name": "Greater Invisibility",
    "level": 4,
+   "school": "Illusion",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -2474,6 +2623,7 @@
   {
    "name": "Greater Restoration",
    "level": 5,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -2493,6 +2643,7 @@
   {
    "name": "Guardian of Faith",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -2508,6 +2659,7 @@
   {
    "name": "Guards and Wards",
    "level": 6,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2524,6 +2676,7 @@
   {
    "name": "Guidance",
    "level": 0,
+   "school": "Divination",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -2540,6 +2693,7 @@
   {
    "name": "Guiding Bolt",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -2555,6 +2709,7 @@
   {
    "name": "Gust of Wind",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -2573,6 +2728,7 @@
   {
    "name": "Hallow",
    "level": 5,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2588,6 +2744,7 @@
   {
    "name": "Hallucinatory Terrain",
    "level": 4,
+   "school": "Illusion",
    "cost": "other",
    "range": "300 ft",
    "concentration": false,
@@ -2606,6 +2763,7 @@
   {
    "name": "Harm",
    "level": 6,
+   "school": "Necromancy",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2621,6 +2779,7 @@
   {
    "name": "Haste",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -2637,6 +2796,7 @@
   {
    "name": "Heal",
    "level": 6,
+   "school": "Abjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2653,6 +2813,7 @@
   {
    "name": "Healing Word",
    "level": 1,
+   "school": "Abjuration",
    "cost": "bonus",
    "range": "60 ft",
    "concentration": false,
@@ -2670,6 +2831,7 @@
   {
    "name": "Heat Metal",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2686,6 +2848,7 @@
   {
    "name": "Hellish Rebuke",
    "level": 1,
+   "school": "Evocation",
    "cost": "reaction",
    "range": "60 ft",
    "concentration": false,
@@ -2701,6 +2864,7 @@
   {
    "name": "Heroes' Feast",
    "level": 6,
+   "school": "Conjuration",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -2718,6 +2882,7 @@
   {
    "name": "Heroism",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -2734,6 +2899,7 @@
   {
    "name": "Hex",
    "level": 1,
+   "school": "Enchantment",
    "cost": "bonus",
    "range": "90 ft",
    "concentration": true,
@@ -2749,6 +2915,7 @@
   {
    "name": "Hideous Laughter",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -2766,6 +2933,7 @@
   {
    "name": "Hold Monster",
    "level": 5,
+   "school": "Enchantment",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -2784,6 +2952,7 @@
   {
    "name": "Hold Person",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -2804,6 +2973,7 @@
   {
    "name": "Holy Aura",
    "level": 8,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -2819,6 +2989,7 @@
   {
    "name": "Hunter's Mark",
    "level": 1,
+   "school": "Divination",
    "cost": "bonus",
    "range": "90 ft",
    "concentration": true,
@@ -2834,6 +3005,7 @@
   {
    "name": "Hypnotic Pattern",
    "level": 3,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -2852,6 +3024,7 @@
   {
    "name": "Ice Knife",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -2869,6 +3042,7 @@
   {
    "name": "Ice Storm",
    "level": 4,
+   "school": "Evocation",
    "cost": "action",
    "range": "300 ft",
    "concentration": false,
@@ -2886,6 +3060,7 @@
   {
    "name": "Identify",
    "level": 1,
+   "school": "Divination",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2902,6 +3077,7 @@
   {
    "name": "Illusory Script",
    "level": 1,
+   "school": "Illusion",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2919,6 +3095,7 @@
   {
    "name": "Imprisonment",
    "level": 9,
+   "school": "Abjuration",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -2935,6 +3112,7 @@
   {
    "name": "Incendiary Cloud",
    "level": 8,
+   "school": "Conjuration",
    "cost": "action",
    "range": "150 ft",
    "concentration": true,
@@ -2952,6 +3130,7 @@
   {
    "name": "Inflict Wounds",
    "level": 1,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -2967,6 +3146,7 @@
   {
    "name": "Insect Plague",
    "level": 5,
+   "school": "Conjuration",
    "cost": "action",
    "range": "300 ft",
    "concentration": true,
@@ -2984,6 +3164,7 @@
   {
    "name": "Instant Summons",
    "level": 6,
+   "school": "Conjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -2999,6 +3180,7 @@
   {
    "name": "Invisibility",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -3017,6 +3199,7 @@
   {
    "name": "Irresistible Dance",
    "level": 6,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -3033,6 +3216,7 @@
   {
    "name": "Jump",
    "level": 1,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Touch",
    "concentration": false,
@@ -3051,6 +3235,7 @@
   {
    "name": "Knock",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3068,6 +3253,7 @@
   {
    "name": "Legend Lore",
    "level": 5,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -3085,6 +3271,7 @@
   {
    "name": "Lesser Restoration",
    "level": 2,
+   "school": "Abjuration",
    "cost": "bonus",
    "range": "Touch",
    "concentration": false,
@@ -3104,6 +3291,7 @@
   {
    "name": "Levitate",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -3120,6 +3308,7 @@
   {
    "name": "Light",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3138,6 +3327,7 @@
   {
    "name": "Lightning Bolt",
    "level": 3,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -3154,6 +3344,7 @@
   {
    "name": "Locate Animals or Plants",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -3171,6 +3362,7 @@
   {
    "name": "Locate Creature",
    "level": 4,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -3191,6 +3383,7 @@
   {
    "name": "Locate Object",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -3211,6 +3404,7 @@
   {
    "name": "Longstrider",
    "level": 1,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3229,6 +3423,7 @@
   {
    "name": "Mage Armor",
    "level": 1,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3245,6 +3440,7 @@
   {
    "name": "Mage Hand",
    "level": 0,
+   "school": "Conjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -3263,6 +3459,7 @@
   {
    "name": "Magic Circle",
    "level": 3,
+   "school": "Abjuration",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -3281,6 +3478,7 @@
   {
    "name": "Magic Jar",
    "level": 6,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -3296,6 +3494,7 @@
   {
    "name": "Magic Missile",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -3312,6 +3511,7 @@
   {
    "name": "Magic Mouth",
    "level": 2,
+   "school": "Illusion",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -3328,6 +3528,7 @@
   {
    "name": "Magic Weapon",
    "level": 2,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Touch",
    "concentration": false,
@@ -3346,6 +3547,7 @@
   {
    "name": "Magnificent Mansion",
    "level": 7,
+   "school": "Conjuration",
    "cost": "other",
    "range": "300 ft",
    "concentration": false,
@@ -3362,6 +3564,7 @@
   {
    "name": "Major Image",
    "level": 3,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -3380,6 +3583,7 @@
   {
    "name": "Mass Cure Wounds",
    "level": 5,
+   "school": "Abjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3397,6 +3601,7 @@
   {
    "name": "Mass Heal",
    "level": 9,
+   "school": "Abjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3412,6 +3617,7 @@
   {
    "name": "Mass Healing Word",
    "level": 3,
+   "school": "Abjuration",
    "cost": "bonus",
    "range": "60 ft",
    "concentration": false,
@@ -3428,6 +3634,7 @@
   {
    "name": "Mass Suggestion",
    "level": 6,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3445,6 +3652,7 @@
   {
    "name": "Maze",
    "level": 8,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -3460,6 +3668,7 @@
   {
    "name": "Meld into Stone",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3477,6 +3686,7 @@
   {
    "name": "Mending",
    "level": 0,
+   "school": "Transmutation",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -3496,6 +3706,7 @@
   {
    "name": "Message",
    "level": 0,
+   "school": "Transmutation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -3514,6 +3725,7 @@
   {
    "name": "Meteor Swarm",
    "level": 9,
+   "school": "Evocation",
    "cost": "action",
    "range": "1 mile",
    "concentration": false,
@@ -3530,6 +3742,7 @@
   {
    "name": "Mind Blank",
    "level": 8,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3546,6 +3759,7 @@
   {
    "name": "Mind Spike",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -3563,6 +3777,7 @@
   {
    "name": "Minor Illusion",
    "level": 0,
+   "school": "Illusion",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -3581,6 +3796,7 @@
   {
    "name": "Mirage Arcane",
    "level": 7,
+   "school": "Illusion",
    "cost": "other",
    "range": "Sight",
    "concentration": false,
@@ -3598,6 +3814,7 @@
   {
    "name": "Mirror Image",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -3616,6 +3833,7 @@
   {
    "name": "Mislead",
    "level": 5,
+   "school": "Illusion",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -3633,6 +3851,7 @@
   {
    "name": "Misty Step",
    "level": 2,
+   "school": "Conjuration",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -3650,6 +3869,7 @@
   {
    "name": "Modify Memory",
    "level": 5,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -3666,6 +3886,7 @@
   {
    "name": "Moonbeam",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -3681,6 +3902,7 @@
   {
    "name": "Move Earth",
    "level": 6,
+   "school": "Transmutation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -3698,6 +3920,7 @@
   {
    "name": "Nondetection",
    "level": 3,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3715,6 +3938,7 @@
   {
    "name": "Pass without Trace",
    "level": 2,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -3731,6 +3955,7 @@
   {
    "name": "Passwall",
    "level": 5,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -3746,6 +3971,7 @@
   {
    "name": "Phantasmal Force",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -3763,6 +3989,7 @@
   {
    "name": "Phantasmal Killer",
    "level": 4,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -3779,6 +4006,7 @@
   {
    "name": "Phantom Steed",
    "level": 3,
+   "school": "Illusion",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -3794,6 +4022,7 @@
   {
    "name": "Planar Ally",
    "level": 6,
+   "school": "Conjuration",
    "cost": "other",
    "range": "60 ft",
    "concentration": false,
@@ -3809,6 +4038,7 @@
   {
    "name": "Planar Binding",
    "level": 5,
+   "school": "Abjuration",
    "cost": "other",
    "range": "60 ft",
    "concentration": false,
@@ -3828,6 +4058,7 @@
   {
    "name": "Plane Shift",
    "level": 7,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -3847,6 +4078,7 @@
   {
    "name": "Plant Growth",
    "level": 3,
+   "school": "Transmutation",
    "cost": "other",
    "range": "150 ft",
    "concentration": false,
@@ -3864,6 +4096,7 @@
   {
    "name": "Poison Spray",
    "level": 0,
+   "school": "Necromancy",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -3882,6 +4115,7 @@
   {
    "name": "Polymorph",
    "level": 4,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -3900,6 +4134,7 @@
   {
    "name": "Power Word Heal",
    "level": 9,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3916,6 +4151,7 @@
   {
    "name": "Power Word Kill",
    "level": 9,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3934,6 +4170,7 @@
   {
    "name": "Power Word Stun",
    "level": 8,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -3952,6 +4189,7 @@
   {
    "name": "Prayer of Healing",
    "level": 2,
+   "school": "Abjuration",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -3968,6 +4206,7 @@
   {
    "name": "Prestidigitation",
    "level": 0,
+   "school": "Transmutation",
    "cost": "action",
    "range": "10 ft",
    "concentration": false,
@@ -3986,6 +4225,7 @@
   {
    "name": "Prismatic Spray",
    "level": 7,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -4003,6 +4243,7 @@
   {
    "name": "Prismatic Wall",
    "level": 9,
+   "school": "Abjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4019,6 +4260,7 @@
   {
    "name": "Private Sanctum",
    "level": 4,
+   "school": "Abjuration",
    "cost": "other",
    "range": "120 ft",
    "concentration": false,
@@ -4034,6 +4276,7 @@
   {
    "name": "Produce Flame",
    "level": 0,
+   "school": "Conjuration",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -4049,6 +4292,7 @@
   {
    "name": "Programmed Illusion",
    "level": 6,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -4065,6 +4309,7 @@
   {
    "name": "Project Image",
    "level": 7,
+   "school": "Illusion",
    "cost": "action",
    "range": "500 miles",
    "concentration": true,
@@ -4081,6 +4326,7 @@
   {
    "name": "Protection from Energy",
    "level": 3,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -4100,6 +4346,7 @@
   {
    "name": "Protection from Evil and Good",
    "level": 1,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -4119,6 +4366,7 @@
   {
    "name": "Protection from Poison",
    "level": 2,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4137,6 +4385,7 @@
   {
    "name": "Purify Food and Drink",
    "level": 1,
+   "school": "Transmutation",
    "cost": "action",
    "range": "10 ft",
    "concentration": false,
@@ -4154,6 +4403,7 @@
   {
    "name": "Raise Dead",
    "level": 5,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -4171,6 +4421,7 @@
   {
    "name": "Ray of Enfeeblement",
    "level": 2,
+   "school": "Necromancy",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -4187,6 +4438,7 @@
   {
    "name": "Ray of Frost",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4203,6 +4455,7 @@
   {
    "name": "Ray of Sickness",
    "level": 1,
+   "school": "Necromancy",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4219,6 +4472,7 @@
   {
    "name": "Regenerate",
    "level": 7,
+   "school": "Transmutation",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -4236,6 +4490,7 @@
   {
    "name": "Reincarnate",
    "level": 5,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -4251,6 +4506,7 @@
   {
    "name": "Remove Curse",
    "level": 3,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4269,6 +4525,7 @@
   {
    "name": "Resilient Sphere",
    "level": 4,
+   "school": "Abjuration",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -4284,6 +4541,7 @@
   {
    "name": "Resistance",
    "level": 0,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -4300,6 +4558,7 @@
   {
    "name": "Resurrection",
    "level": 7,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -4316,6 +4575,7 @@
   {
    "name": "Reverse Gravity",
    "level": 7,
+   "school": "Transmutation",
    "cost": "action",
    "range": "100 ft",
    "concentration": true,
@@ -4333,6 +4593,7 @@
   {
    "name": "Revivify",
    "level": 3,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4351,6 +4612,7 @@
   {
    "name": "Rope Trick",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4366,6 +4628,7 @@
   {
    "name": "Sacred Flame",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4381,6 +4644,7 @@
   {
    "name": "Sanctuary",
    "level": 1,
+   "school": "Abjuration",
    "cost": "bonus",
    "range": "30 ft",
    "concentration": false,
@@ -4396,6 +4660,7 @@
   {
    "name": "Scorching Ray",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -4412,6 +4677,7 @@
   {
    "name": "Scrying",
    "level": 5,
+   "school": "Divination",
    "cost": "other",
    "range": "Self",
    "concentration": true,
@@ -4431,6 +4697,7 @@
   {
    "name": "Searing Smite",
    "level": 1,
+   "school": "Evocation",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -4446,6 +4713,7 @@
   {
    "name": "Secret Chest",
    "level": 4,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4461,6 +4729,7 @@
   {
    "name": "See Invisibility",
    "level": 2,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -4478,6 +4747,7 @@
   {
    "name": "Seeming",
    "level": 5,
+   "school": "Illusion",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -4495,6 +4765,7 @@
   {
    "name": "Sending",
    "level": 3,
+   "school": "Divination",
    "cost": "action",
    "range": "Unlimited",
    "concentration": false,
@@ -4512,6 +4783,7 @@
   {
    "name": "Sequester",
    "level": 7,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4527,6 +4799,7 @@
   {
    "name": "Shapechange",
    "level": 9,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -4543,6 +4816,7 @@
   {
    "name": "Shatter",
    "level": 2,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4560,6 +4834,7 @@
   {
    "name": "Shield",
    "level": 1,
+   "school": "Abjuration",
    "cost": "reaction",
    "range": "Self",
    "concentration": false,
@@ -4576,6 +4851,7 @@
   {
    "name": "Shield of Faith",
    "level": 1,
+   "school": "Abjuration",
    "cost": "bonus",
    "range": "60 ft",
    "concentration": true,
@@ -4592,6 +4868,7 @@
   {
    "name": "Shillelagh",
    "level": 0,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Self",
    "concentration": false,
@@ -4607,6 +4884,7 @@
   {
    "name": "Shining Smite",
    "level": 2,
+   "school": "Transmutation",
    "cost": "bonus",
    "range": "Self",
    "concentration": true,
@@ -4622,6 +4900,7 @@
   {
    "name": "Shocking Grasp",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4638,6 +4917,7 @@
   {
    "name": "Silence",
    "level": 2,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -4655,6 +4935,7 @@
   {
    "name": "Silent Image",
    "level": 1,
+   "school": "Illusion",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -4672,6 +4953,7 @@
   {
    "name": "Simulacrum",
    "level": 7,
+   "school": "Illusion",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -4687,6 +4969,7 @@
   {
    "name": "Sleep",
    "level": 1,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -4704,6 +4987,7 @@
   {
    "name": "Sleet Storm",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "150 ft",
    "concentration": true,
@@ -4721,6 +5005,7 @@
   {
    "name": "Slow",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -4738,6 +5023,7 @@
   {
    "name": "Sorcerous Burst",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": false,
@@ -4753,6 +5039,7 @@
   {
    "name": "Spare the Dying",
    "level": 0,
+   "school": "Necromancy",
    "cost": "action",
    "range": "15 ft",
    "concentration": false,
@@ -4769,6 +5056,7 @@
   {
    "name": "Speak with Animals",
    "level": 1,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -4787,6 +5075,7 @@
   {
    "name": "Speak with Dead",
    "level": 3,
+   "school": "Necromancy",
    "cost": "action",
    "range": "10 ft",
    "concentration": false,
@@ -4804,6 +5093,7 @@
   {
    "name": "Speak with Plants",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -4821,6 +5111,7 @@
   {
    "name": "Spider Climb",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -4838,6 +5129,7 @@
   {
    "name": "Spike Growth",
    "level": 2,
+   "school": "Transmutation",
    "cost": "action",
    "range": "150 ft",
    "concentration": true,
@@ -4854,6 +5146,7 @@
   {
    "name": "Spirit Guardians",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -4869,6 +5162,7 @@
   {
    "name": "Spiritual Weapon",
    "level": 2,
+   "school": "Evocation",
    "cost": "bonus",
    "range": "60 ft",
    "concentration": true,
@@ -4884,6 +5178,7 @@
   {
    "name": "Starry Wisp",
    "level": 0,
+   "school": "Evocation",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -4900,6 +5195,7 @@
   {
    "name": "Stinking Cloud",
    "level": 3,
+   "school": "Conjuration",
    "cost": "action",
    "range": "90 ft",
    "concentration": true,
@@ -4917,6 +5213,7 @@
   {
    "name": "Stone Shape",
    "level": 4,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -4934,6 +5231,7 @@
   {
    "name": "Stoneskin",
    "level": 4,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Touch",
    "concentration": true,
@@ -4952,6 +5250,7 @@
   {
    "name": "Storm of Vengeance",
    "level": 9,
+   "school": "Conjuration",
    "cost": "action",
    "range": "1 mile",
    "concentration": true,
@@ -4967,6 +5266,7 @@
   {
    "name": "Suggestion",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -4985,6 +5285,7 @@
   {
    "name": "Summon Dragon",
    "level": 5,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -5000,6 +5301,7 @@
   {
    "name": "Sunbeam",
    "level": 6,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -5018,6 +5320,7 @@
   {
    "name": "Sunburst",
    "level": 8,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -5036,6 +5339,7 @@
   {
    "name": "Symbol",
    "level": 7,
+   "school": "Abjuration",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -5054,6 +5358,7 @@
   {
    "name": "Telekinesis",
    "level": 5,
+   "school": "Transmutation",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -5070,6 +5375,7 @@
   {
    "name": "Telepathic Bond",
    "level": 5,
+   "school": "Divination",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -5086,6 +5392,7 @@
   {
    "name": "Teleport",
    "level": 7,
+   "school": "Conjuration",
    "cost": "action",
    "range": "10 ft",
    "concentration": false,
@@ -5103,6 +5410,7 @@
   {
    "name": "Teleportation Circle",
    "level": 5,
+   "school": "Conjuration",
    "cost": "other",
    "range": "10 ft",
    "concentration": false,
@@ -5121,6 +5429,7 @@
   {
    "name": "Thaumaturgy",
    "level": 0,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -5136,6 +5445,7 @@
   {
    "name": "Thunderwave",
    "level": 1,
+   "school": "Evocation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -5154,6 +5464,7 @@
   {
    "name": "Time Stop",
    "level": 9,
+   "school": "Transmutation",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -5170,6 +5481,7 @@
   {
    "name": "Tiny Hut",
    "level": 3,
+   "school": "Evocation",
    "cost": "other",
    "range": "Self",
    "concentration": false,
@@ -5186,6 +5498,7 @@
   {
    "name": "Tongues",
    "level": 3,
+   "school": "Divination",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -5205,6 +5518,7 @@
   {
    "name": "Transport via Plants",
    "level": 6,
+   "school": "Conjuration",
    "cost": "action",
    "range": "10 ft",
    "concentration": false,
@@ -5220,6 +5534,7 @@
   {
    "name": "Tree Stride",
    "level": 5,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -5236,6 +5551,7 @@
   {
    "name": "True Polymorph",
    "level": 9,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": true,
@@ -5253,6 +5569,7 @@
   {
    "name": "True Resurrection",
    "level": 9,
+   "school": "Necromancy",
    "cost": "other",
    "range": "Touch",
    "concentration": false,
@@ -5269,6 +5586,7 @@
   {
    "name": "True Seeing",
    "level": 6,
+   "school": "Divination",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -5288,6 +5606,7 @@
   {
    "name": "True Strike",
    "level": 0,
+   "school": "Divination",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -5306,6 +5625,7 @@
   {
    "name": "Tsunami",
    "level": 8,
+   "school": "Conjuration",
    "cost": "other",
    "range": "1 mile",
    "concentration": true,
@@ -5321,6 +5641,7 @@
   {
    "name": "Unseen Servant",
    "level": 1,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -5338,6 +5659,7 @@
   {
    "name": "Vampiric Touch",
    "level": 3,
+   "school": "Necromancy",
    "cost": "action",
    "range": "Self",
    "concentration": true,
@@ -5355,6 +5677,7 @@
   {
    "name": "Vicious Mockery",
    "level": 0,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,
@@ -5370,6 +5693,7 @@
   {
    "name": "Vitriolic Sphere",
    "level": 4,
+   "school": "Evocation",
    "cost": "action",
    "range": "150 ft",
    "concentration": false,
@@ -5386,6 +5710,7 @@
   {
    "name": "Wall of Fire",
    "level": 4,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5403,6 +5728,7 @@
   {
    "name": "Wall of Force",
    "level": 5,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5418,6 +5744,7 @@
   {
    "name": "Wall of Ice",
    "level": 6,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5433,6 +5760,7 @@
   {
    "name": "Wall of Stone",
    "level": 5,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5450,6 +5778,7 @@
   {
    "name": "Wall of Thorns",
    "level": 6,
+   "school": "Conjuration",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5465,6 +5794,7 @@
   {
    "name": "Warding Bond",
    "level": 2,
+   "school": "Abjuration",
    "cost": "action",
    "range": "Touch",
    "concentration": false,
@@ -5481,6 +5811,7 @@
   {
    "name": "Water Breathing",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -5499,6 +5830,7 @@
   {
    "name": "Water Walk",
    "level": 3,
+   "school": "Transmutation",
    "cost": "action",
    "range": "30 ft",
    "concentration": false,
@@ -5517,6 +5849,7 @@
   {
    "name": "Web",
    "level": 2,
+   "school": "Conjuration",
    "cost": "action",
    "range": "60 ft",
    "concentration": true,
@@ -5533,6 +5866,7 @@
   {
    "name": "Weird",
    "level": 9,
+   "school": "Illusion",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5549,6 +5883,7 @@
   {
    "name": "Wind Walk",
    "level": 6,
+   "school": "Transmutation",
    "cost": "other",
    "range": "30 ft",
    "concentration": false,
@@ -5564,6 +5899,7 @@
   {
    "name": "Wind Wall",
    "level": 3,
+   "school": "Evocation",
    "cost": "action",
    "range": "120 ft",
    "concentration": true,
@@ -5580,6 +5916,7 @@
   {
    "name": "Wish",
    "level": 9,
+   "school": "Conjuration",
    "cost": "action",
    "range": "Self",
    "concentration": false,
@@ -5596,6 +5933,7 @@
   {
    "name": "Word of Recall",
    "level": 6,
+   "school": "Conjuration",
    "cost": "action",
    "range": "5 ft",
    "concentration": false,
@@ -5611,6 +5949,7 @@
   {
    "name": "Zone of Truth",
    "level": 2,
+   "school": "Enchantment",
    "cost": "action",
    "range": "60 ft",
    "concentration": false,

@@ -41,6 +41,9 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- Rules the player added (books.rs).
     CREATE TABLE books (key TEXT PRIMARY KEY, data TEXT NOT NULL);
+", "
+    -- The assistant's chats (chats.rs).
+    CREATE TABLE chats (key TEXT PRIMARY KEY, data TEXT NOT NULL);
 "];
 
 /// Opened by the first command, so a problem with the file reaches the page instead of stopping the app.

@@ -9,13 +9,14 @@ import Pencil from "lucide-solid/icons/pencil";
 import Plus from "lucide-solid/icons/plus";
 import { Button, Segments, Select, Text, Window } from "../../shared/ui/controls";
 import { attempt } from "../../shared/ui/toast";
+import { DiceText } from "./bits";
 import { BooksPanel } from "./BooksPanel";
-import { FREE, books, freeRules, loadBooks, setSource, source, type Book } from "./books";
+import { FREE, books, credited, freeRules, loadBooks, setSource, source, type Book } from "./books";
 import { FORMS } from "./entries";
 import { takeFeat } from "./feats";
 import { classNamed, library, picksFrom, weaponAttack } from "./library";
 import { LIST_ICON } from "./icons";
-import { HOMEBREW } from "./rules";
+import { HOMEBREW, spellKind } from "./rules";
 import { SheetContext, useSheet } from "./sheet";
 import { newId } from "./starters";
 import type { Character, EntryList } from "./types";
@@ -31,6 +32,7 @@ interface Found {
   /** What the first menu narrows it down by. */
   groups: string[];
   level?: number;
+  school?: string;
   /** The book it's from. */
   book: Book;
   /** The entry as it goes on the sheet. */
@@ -41,13 +43,10 @@ interface Found {
 
 const levelName = (l: number) => (l ? `Level ${l}` : "Cantrip");
 
-/** An entry's text for the sheet, which says where it's from: an open licence asks for that. */
-const credited = (text: string, b: Book) => (b.key === FREE ? text : `${text}\n\nFrom ${b.name}${b.licence && ` (${b.licence})`}.`.trim());
-
 const ENTRIES: Record<Browsable, (b: Book) => Omit<Found, "book">[]> = {
-  spells: (b) => b.spells.map(({ classes, ...s }) => ({
-    name: s.name, text: s.text, groups: classes, level: s.level,
-    note: [levelName(s.level), s.range, s.dice && `${s.dice} ${s.type}`, s.concentration && "concentration"].filter(Boolean).join(", "),
+  spells: (b) => b.spells.map(({ classes, subclasses = [], feats = [], ...s }) => ({
+    name: s.name, text: s.text, groups: [...new Set([...classes, ...subclasses, ...feats])], level: s.level, school: s.school,
+    note: [spellKind(s.level, s.school), s.range, s.dice && `${s.dice} ${s.type}`, s.concentration && "concentration"].filter(Boolean).join(", "),
     entry: () => ({ ...s, text: credited(s.text, b), id: newId() }),
   })),
   attacks: (b) => b.weapons.map((w) => ({
@@ -157,18 +156,25 @@ function Finder(props: { list: Browsable; children?: (f: Found) => JSX.Element }
     const names = [...new Set(all().flatMap((f) => f.groups))];
     return list === "features" ? names : names.sort();
   });
-  const own = sheet && list === "spells" ? picksFrom(sheet.c, false).className : "";
+  const picks = sheet && list === "spells" ? picksFrom(sheet.c, false) : undefined;
+  const own = picks?.className ?? "";
 
   const [find, setFind] = createSignal("");
   const [group, setGroup] = createSignal(groups().includes(own) ? own : "");
   const [level, setLevel] = createSignal("");
+  const [school, setSchool] = createSignal("");
   const [limit, setLimit] = createSignal(PAGE);
-  const matches = (f: Found) => (!level() || f.level === Number(level())) && f.name.toLowerCase().includes(find().trim().toLowerCase());
+  const schools = createMemo(() => [...new Set(all().flatMap((f) => f.school || []))].sort());
+  // As with the group.
+  const inSchool = () => (schools().includes(school()) ? school() : "");
+  const matches = (f: Found) => (!level() || f.level === Number(level())) && (!inSchool() || f.school === inSchool()) && f.name.toLowerCase().includes(find().trim().toLowerCase());
   // The picked group may not be in a book chosen since.
   const inGroup = () => (groups().includes(group()) ? group() : "");
+  /** The character's class also lists what only their subclass gives. */
+  const fits = (f: Found) => !inGroup() || f.groups.includes(inGroup()) || (inGroup() === own && Boolean(picks?.subclass) && f.groups.includes(picks!.subclass));
   const shown = createMemo(() => {
     setLimit(PAGE);
-    return all().filter((f) => (!inGroup() || f.groups.includes(inGroup())) && matches(f));
+    return all().filter((f) => fits(f) && matches(f));
   });
   /** How many a search by name finds in the other books. */
   const elsewhere = createMemo(() => (source() && find().trim() ? byBook().filter((b) => b.book.key !== source()).reduce((n, b) => n + b.found.filter(matches).length, 0) : 0));
@@ -182,9 +188,10 @@ function Finder(props: { list: Browsable; children?: (f: Found) => JSX.Element }
           <Button variant="outline" onClick={() => setManaging(true)}><Library /> Books</Button>
         </div>
         <Text class="min-w-0 flex-1" type="search" placeholder="Find by name" aria-label="Find by name" value={find()} onInput={(e) => setFind(e.currentTarget.value)} />
-        <Select class="w-44!" label="Show only" value={inGroup()} onChange={setGroup} options={[["", list === "spells" ? "Any class" : "Everything"], ...groups().map((g): [string, string] => [g, g])]} />
+        <Select class="w-44!" label="Show only" value={inGroup()} onChange={setGroup} options={[["", list === "spells" ? "Anyone" : "Everything"], ...groups().map((g): [string, string] => [g, g])]} />
         <Show when={list === "spells"}>
           <Select class="w-32!" label="Spell level" value={level()} onChange={setLevel} options={[["", "Any level"], ...Array.from({ length: 10 }, (_, l): [string, string] => [String(l), levelName(l)])]} />
+          <Select class="w-40!" label="School of magic" value={inSchool()} onChange={setSchool} options={[["", "Any school"], ...schools().map((s): [string, string] => [s, s])]} />
         </Show>
       </div>
       <ul class="divide-y">
@@ -193,7 +200,7 @@ function Finder(props: { list: Browsable; children?: (f: Found) => JSX.Element }
             <li class="flex items-start gap-3 py-2">
               <details class="min-w-0 flex-1">
                 <summary class="cursor-pointer"><span class="font-medium">{f.name}</span> <span class="text-xs text-muted-foreground">{f.note}</span><Show when={f.book.key !== FREE}> <span class="text-xs text-primary">{f.book.name}, {f.book.edition}</span></Show></summary>
-                <p class="py-2 text-[0.8125rem] whitespace-pre-line text-muted-foreground">{f.text || "The rules say nothing more about it."}</p>
+                <p class="py-2 text-[0.8125rem] whitespace-pre-line text-muted-foreground"><DiceText text={f.text || "The rules say nothing more about it."} what={f.name} /></p>
               </details>
               {props.children?.(f)}
             </li>

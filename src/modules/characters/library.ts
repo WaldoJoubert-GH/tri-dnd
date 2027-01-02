@@ -12,7 +12,8 @@ export interface Kit { label: string; items: { name: string; qty: number }[]; go
 export interface Weapon { name: string; dice: string; type: string; simple: boolean; range: string; ranged: boolean; properties: string[]; text: string }
 
 export interface Library {
-  spells: (Omit<Spell, "id"> & { classes: string[] })[];
+  /** `subclasses` and `feats` that also give it, for a homebrew one. */
+  spells: (Omit<Spell, "id"> & { classes: string[]; subclasses?: string[]; feats?: string[] })[];
   weapons: Weapon[];
   /** `dex` is the most Dexterity adds. A shield's `ac` is added to the rest. */
   armor: { name: string; kind: string; ac: number; dex: number }[];

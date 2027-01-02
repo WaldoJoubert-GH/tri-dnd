@@ -8,6 +8,7 @@ import {
   heal,
   longRest,
   parseDice,
+  readPool,
   passive,
   proficiency,
   saveBonus,
@@ -50,12 +51,20 @@ test("dice notation", () => {
   assert.deepEqual(parseDice("d8"), { count: 1, sides: 8, bonus: 0 });
   assert.deepEqual(parseDice("0"), { count: 0, sides: 0, bonus: 0 });
   for (const bad of ["", "two", "1d0", "1d8+"]) assert.equal(parseDice(bad), null);
+  assert.deepEqual(readPool("1d8 + 2d6 − 1"), { groups: [{ count: 1, sides: 8 }, { count: 2, sides: 6 }], bonus: -1 });
+  assert.deepEqual(readPool("4"), { groups: [], bonus: 4 });
+  for (const bad of ["", "2d6+", "1d8-1d4"]) assert.equal(readPool(bad), null);
   assert.equal(formatDice({ count: 1, sides: 8, bonus: -1 }), "1d8−1");
 });
 test("higher slots and cantrip scaling", () => {
   assert.equal(spellDice({ level: 1, dice: "3d4+3", perLevel: "1d4+1" }, 3, 8)!.bonus, 5);
   assert.equal(spellDice({ level: 3, dice: "8d6", perLevel: "1d6" }, 4, 8)!.count, 9);
   assert.equal(spellDice({ level: 0, dice: "1d10", perLevel: "" }, 0, 8)!.count, 2);
+  const at = (s: object) => [4, 5, 9, 17].map((l) => spellDice({ level: 0, dice: "1d4", perLevel: "", ...s }, 1, l)).map((d) => d && formatDice(d));
+  assert.deepEqual(at({ byLevel: [] }), ["1d4", "2d4", "2d4", "4d4"]);
+  assert.deepEqual(at({ byLevel: [{ level: 9, dice: "1d10+1" }, { level: 5, dice: "3d4" }, { level: 6, dice: "?" }] }), ["1d4", "3d4", "1d10+1", "1d10+1"]);
+  assert.deepEqual(at({ dice: "", byLevel: [{ level: 5, dice: "2d4" }] }), [null, "2d4", "2d4", "2d4"]);
+  assert.equal(formatDice(spellDice({ level: 1, dice: "1d6", perLevel: "1d6", byLevel: [{ level: 5, dice: "3d6" }] }, 3, 8)!), "5d6");
 });
 test("rolls", () => {
   const d = (sides: number, count: number) => ({ sides, count });

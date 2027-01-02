@@ -9,6 +9,11 @@
 .book-cover strong { font-size: 1.5rem; line-height: 1.15; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
 .book-cover span { overflow-wrap: anywhere; }
 
+/* On the first screen. */
+.book-cover.small { --frame: 22px; padding: 2rem 1.75rem 1.75rem 2.5rem; font-size: .75rem; transition: translate .15s; }
+.book-cover.small:hover { translate: 0 -3px; }
+.book-cover.small strong { font-size: 1.125rem; line-height: 1.25; }
+
 /* ---- a page */
 :root { --font-book: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
 .book-page {
@@ -24,27 +29,37 @@
 .dark .book-page.plain, .book-page.night { --hue: color-mix(in oklab, var(--book) 38%, #dfe6f5); color-scheme: dark; }
 
 .book-page h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 600; color: var(--hue); text-wrap: balance; }
+.book-page :is(mark, .dice) { color: var(--hue); }
 .book-page .blank { color: var(--faint); font-style: italic; }
 .book-page .toc { margin-top: 1.5rem; }
 .book-page .toc li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--rule); }
 .book-page .toc li span:last-child { flex: none; color: var(--faint); }
 .book-page .credits { margin-top: 2rem; font-size: .75rem; color: var(--faint); }
 
-.book-page .prose > * + * { margin-top: .65em; }
-.book-page .prose :is(h1, h2, h3) { font-size: 1.35rem; line-height: 1.2; font-weight: 600; color: var(--hue); }
-.book-page .prose :is(h4, h5, h6) { font-weight: 700; }
-.book-page .prose ul { padding-left: 1.15em; list-style: disc; }
-.book-page .prose ol { padding-left: 1.4em; list-style: decimal; }
-.book-page .prose strong { font-weight: 700; }
-.book-page .prose blockquote { padding: .6rem 1rem; border-left: 3px solid var(--hue); background: var(--wash); }
-.book-page .prose blockquote > * + * { margin-top: .5em; }
-.book-page .prose hr { border-color: var(--rule); }
-.book-page .prose table { width: 100%; border-collapse: collapse; font: .875rem/1.4 var(--font-sans, 'Inter Variable', system-ui, sans-serif); }
-.book-page .prose th { padding: .25rem .5rem; border-bottom: 2px solid var(--hue); text-align: left; font-weight: 600; }
-.book-page .prose th button { font-weight: 700; color: var(--hue); text-decoration: underline; text-underline-offset: 3px; }
-.book-page .prose td { padding: .3rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.book-page .prose td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.book-page .prose tr.rolled td { background: var(--hue); color: var(--paper); }
+:is(.book-page, .writing) .prose > * + * { margin-top: .65em; }
+:is(.book-page, .writing) .prose :is(h1, h2, h3) { font-size: 1.35rem; line-height: 1.2; font-weight: 600; color: var(--hue); }
+:is(.book-page, .writing) .prose :is(h4, h5, h6) { font-weight: 700; }
+:is(.book-page, .writing) .prose ul { padding-left: 1.15em; list-style: disc; }
+:is(.book-page, .writing) .prose ol { padding-left: 1.4em; list-style: decimal; }
+:is(.book-page, .writing) .prose strong { font-weight: 700; }
+:is(.book-page, .writing) .prose tr.rolled :is(mark, .dice) { color: inherit; }
+:is(.book-page, .writing) .prose blockquote { padding: .6rem 1rem; border-left: 3px solid var(--hue); background: var(--wash); }
+:is(.book-page, .writing) .prose blockquote > * + * { margin-top: .5em; }
+:is(.book-page, .writing) .prose hr { border-color: var(--rule); }
+:is(.book-page, .writing) .prose table { width: 100%; border-collapse: collapse; font: .875rem/1.4 var(--font-sans, 'Inter Variable', system-ui, sans-serif); }
+:is(.book-page, .writing) .prose th { padding: .25rem .5rem; border-bottom: 2px solid var(--hue); text-align: left; font-weight: 600; }
+:is(.book-page, .writing) .prose th button { font-weight: 700; color: var(--hue); text-decoration: underline; text-underline-offset: 3px; }
+:is(.book-page, .writing) .prose td { padding: .3rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+:is(.book-page, .writing) .prose td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(.book-page, .writing) .prose tr.rolled td { background: var(--hue); color: var(--paper); }
+
+/* In the form, in the app's own type and colours. */
+.writing { --paper: var(--background); --pen: var(--foreground); --hue: color-mix(in oklab, var(--book) 75%, var(--pen)); --wash: color-mix(in oklab, var(--book) 9%, var(--paper)); --rule: color-mix(in oklab, var(--book) 35%, var(--paper)); }
+.dark .writing { --hue: color-mix(in oklab, var(--book) 38%, #dfe6f5); }
+.writing :is(mark, .dice) { color: var(--hue); }
+.writing .prose h1 { font-size: 1.5rem; }
+.writing .prose h2 { font-size: 1.25rem; }
+.writing .prose h3 { font-size: 1.05rem; }
 
 /* ---- an entry */
 .entry h3 { font-size: 1.3rem; line-height: 1.2; font-weight: 600; color: var(--hue); }
@@ -80,7 +95,7 @@
   .pdf-print .book-page { container-type: normal; padding: 15mm 16mm; font-size: 10.5pt; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .pdf-print .book-page:last-child { break-after: auto; }
   .pdf-print .book-page .columns { columns: 2; column-gap: 9mm; }
-  .pdf-print .book-page .prose th button { text-decoration: none; }
+  .pdf-print .book-page :is(.prose th button, .dice) { text-decoration: none; }
   .pdf-print .book-page .prose tr.rolled td { background: none; color: inherit; }
   /* The theme is for the screen; paper is light unless the book says otherwise. */
   .dark .pdf-print .book-page.plain { --paper: #fff; --pen: #23262d; --faint: #626776; --hue: color-mix(in oklab, var(--book) 75%, var(--pen)); color-scheme: light; }
@@ -89,20 +104,20 @@
   html:has(.pdf-print > .night) { background: #141624; }
 }
 
-/* ---- the workshop: kinds, entries, the form, and trying it out. Each scrolls by itself. */
+/* ---- the workshop: kinds, entries, the form, and trying it out. Each scrolls by itself. Its width is the window's, less the assistant. */
 .workshop { display: grid; flex: 1; min-height: 0; grid-template-columns: 10.5rem 16rem minmax(0, 1fr); }
 .workshop > *, .workshop .work > * { min-width: 0; min-height: 0; overflow-y: auto; padding: 1rem; }
 .workshop > * + *, .workshop .work > * + * { border-left: 1px solid var(--border); }
 .workshop > .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); padding: 0; overflow: hidden; }
 .workshop .narrow { display: none; }
-@media (max-width: 75rem) {
+@container (max-width: 75rem) {
   .workshop { grid-template-columns: 15rem minmax(0, 1fr); }
   .workshop > .kinds { display: none; }
   .workshop > .list { border-left: 0; }
   .workshop .narrow { display: block; }
 }
 /* Trying it out goes under the form. */
-@media (max-width: 64rem) {
+@container (max-width: 64rem) {
   .workshop { grid-template-columns: 13rem minmax(0, 1fr); }
   .workshop > .work { display: block; overflow-y: auto; }
   .workshop .work > * { overflow: visible; }

@@ -16,7 +16,7 @@ const spell = (s: Book["spells"][number], credit: string) => {
   const m = /^(?:Casting time: (.+?)\. )?(Ritual\. )?Duration: (.+?)\. Components: (.*?)\.\n\n/.exec(s.text);
   return newEntry("spell", {
     name: s.name, credit, text: m ? s.text.slice(m[0].length) : s.text,
-    values: { level: String(s.level), cost: s.cost, range: s.range, concentration: s.concentration, attack: s.attack, dice: s.dice, type: s.type, perLevel: s.perLevel, classes: s.classes.join(", "), time: m?.[1] ?? "", ritual: Boolean(m?.[2]), duration: m?.[3] ?? "", components: m?.[4] ?? "" },
+    values: { level: String(s.level), school: s.school ?? "", cost: s.cost, range: s.range, concentration: s.concentration, attack: s.attack, dice: s.dice, type: s.type, perLevel: s.perLevel, classes: s.classes.join(", "), time: m?.[1] ?? "", ritual: Boolean(m?.[2]), duration: m?.[3] ?? "", components: m?.[4] ?? "" },
   });
 };
 const weapon = (w: Book["weapons"][number], credit: string) => {

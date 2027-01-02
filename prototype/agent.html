@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: how should tri-dnd let players fill in a sheet by asking an agent, as the finance app does?
+     Three variants, switchable with ?variant= or the bottom bar:
+       A  Side panel: the finance app's assistant. Chat on the right, a card of changes to apply or skip
+       B  On the sheet: one line under the header; the changes show on the sheet itself, old to new
+       C  Interview: describe a character, answer what's missing, and watch a new sheet fill in
+     The "agent" is a SCRIPT (think() below), not a model: it knows a handful of sentences. What's real is the shape:
+     reads run by themselves, writes are typed tool calls that wait for a yes, and the app works out the sums.
+     Tool calls and the sheet are under Data, in the bottom bar. In memory only: reloading resets it.
+     Rules facts are from src/modules/characters/srd.json (SRD 5.2, CC-BY-4.0). -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Agent prototype, tri-dnd</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfc,#0e0f12);--ink:light-dark(#23262d,#d6d8de);--card:light-dark(#fff,#15171c);--soft:light-dark(#626776,#979cab);--line:light-dark(#d9dce3,#2a2e38);--muted:light-dark(#f1f2f5,#232733);
+ --pri:light-dark(#3f63b3,#7aa2f7);--on:light-dark(#fff,#0e0f12);--tint:light-dark(#e8eefb,#1f2a44);--bad:light-dark(#b82843,#f7768e);--new:light-dark(#1c7446,#86d9a8);--newbg:light-dark(#e2f4e9,#173325)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter Variable",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}h1{font-size:15px;line-height:1.2}h2{font-size:14px;font-weight:600}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;text-align:left;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.soft{color:var(--soft)}.small{font-size:12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}.stack>*+*{margin-top:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.btn:hover:not(:disabled){background:var(--muted)}
+.btn.main{background:var(--pri);color:var(--on);border-color:transparent}.btn.main:hover:not(:disabled){filter:brightness(1.1)}.btn[aria-pressed=true]{background:var(--tint);border-color:var(--pri)}.btn.ghost{border-color:transparent;background:none}
+.txt{color:var(--pri);min-height:24px}.txt:hover{text-decoration:underline}
+input:not([type=checkbox]),textarea{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 10px;width:100%}input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri);margin:2px 0 0;flex:none}
+textarea{resize:none;display:block}.ask fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 8px}.ask legend{grid-column:1/-1}::placeholder{color:var(--soft);opacity:1}kbd{font:11px system-ui;white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--soft)}
+#app{display:flex;flex-direction:column;height:100%;padding-bottom:56px}
+header{display:flex;align-items:center;gap:8px 12px;min-height:56px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card);flex:none}
+.token{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--pri);color:var(--on);font-weight:700;font-size:18px}
+.body{flex:1;min-height:0;display:flex}.body>.sheet{flex:1;min-width:0}
+.frame{--frame:28px;position:relative;isolation:isolate;padding:14px 18px;min-width:0}
+.frame::before,.frame::after{content:"";position:absolute;inset:0;pointer-events:none}
+.frame::before{z-index:-1;background:var(--card);-webkit-mask-box-image:var(--fill) 32 fill/var(--frame) stretch}.frame::after{background:var(--pri);-webkit-mask-box-image:var(--lines) 32/var(--frame) stretch}
+/* The sheet as it is in the app, simplified. */
+.sheet{overflow:auto;container-type:inline-size;padding:12px 16px}
+.grid{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.wide{grid-column:1/-1}
+.abs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;text-align:center}.abs b{display:block;font-size:20px;line-height:1.3}
+.stats{display:flex;flex-wrap:wrap;gap:8px 30px}.stats b{display:block;font-size:20px;line-height:1.25}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.list li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}.list li:last-child{border:0}.list b{font-weight:500}.list .push{text-align:right;flex:none}
+.pips{letter-spacing:3px;color:var(--pri)}.frame h2{margin-bottom:4px}.frame section+section{margin-top:16px}
+@container(max-width:820px){.grid{grid-template-columns:170px minmax(0,1fr)}.grid>.last{grid-column:1/-1}}
+@container(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}.abs{grid-template-columns:repeat(3,1fr)}}
+/* What a pending change does to the sheet. */
+del{color:var(--soft);font-weight:400;font-size:.8em;margin-right:5px}ins{text-decoration:none;color:var(--new);background:var(--newbg);border-radius:4px;padding:0 5px}
+.list li.add{background:var(--newbg);border-radius:6px;padding:6px 8px;margin:2px -8px;border-color:transparent}.list li.add b{color:var(--new)}
+.hit{border-radius:4px;animation:hit 2.4s ease-out}@keyframes hit{0%,40%{background:var(--newbg);color:var(--new)}}
+/* A */
+.chat{width:400px;flex:none;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--card);min-height:0}
+.chat .top{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.log{flex:1;min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain}.log>*+*{margin-top:14px}
+.me{margin-left:40px;background:var(--tint);border-radius:10px;padding:8px 12px;width:fit-content;max-width:calc(100% - 40px);margin-inline-start:auto;overflow-wrap:anywhere}
+.eg{display:block;width:100%;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin-top:8px}.eg:hover{border-color:var(--pri)}
+.say{white-space:pre-line;overflow-wrap:anywhere}.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.card.wait{border-color:var(--pri)}.card.off{opacity:.65}
+.chg{display:flex;gap:10px;padding:5px 0;cursor:pointer}.chg .no{text-decoration:line-through;color:var(--soft)}.chg .d{display:block;color:var(--soft);font-size:12px}
+.foot{padding:12px 14px;border-top:1px solid var(--line)}.check{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--soft)}
+@media(max-width:900px){.chat{position:fixed;inset:0 0 56px auto;width:min(400px,100%);z-index:5;box-shadow:-12px 0 40px #0005}}
+/* B */
+.ask{flex:none;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}.ask .in{max-width:920px;margin:auto}.ask form{display:flex;gap:8px;align-items:center}.ask .out{padding-top:10px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pill{display:inline-flex;gap:8px;border-radius:7px;padding:4px 10px;background:var(--newbg);color:var(--new)}.pill[aria-pressed=false]{background:var(--muted);color:var(--soft);text-decoration:line-through}
+/* C */
+.iv{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.iv>*{min-height:0;overflow:auto;padding:28px clamp(16px,3vw,44px)}.iv>.draft{border-left:1px solid var(--line);background:var(--card)}
+.iv .q{max-width:54ch;margin-inline:auto}.iv .big{font-size:22px;line-height:1.25;font-weight:600;text-wrap:balance}
+.opt{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-top:8px;background:var(--card)}.opt:hover{border-color:var(--pri)}.opt[aria-pressed=true]{background:var(--tint);border-color:var(--pri)}.opt b{display:block;font-weight:600}
+.fld{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:4px 12px;width:100%;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}button.fld:hover .v{color:var(--pri)}.fld .v{overflow-wrap:anywhere}.fld[aria-current=true]{background:var(--tint);margin:0 -10px;padding:8px 10px;width:calc(100% + 20px);border-radius:6px}
+.src{font-size:12px;color:var(--soft)}.src.you{color:var(--pri)}.src.agent{color:var(--new)}
+@media(max-width:760px){.iv{display:block;overflow:auto}.iv>*{overflow:visible}.iv>.draft{border:0}header .hide{display:none}}
+/* The prototype's own bar */
+.proto{position:fixed;bottom:10px;left:50%;translate:-50%;display:flex;align-items:center;gap:4px;background:#111319;color:#fff;border-radius:999px;padding:4px 8px;z-index:9;white-space:nowrap;box-shadow:0 6px 24px #0007}.proto button{min-height:28px;padding:2px 10px;border-radius:99px}.proto button:hover{background:#ffffff26}.proto span{min-width:136px;text-align:center}
+dialog{width:min(720px,calc(100% - 32px));max-height:80vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}dialog::backdrop{background:#0006}pre{font:12px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.hit{animation:none}}
+</style></head><body><div id="app"></div><div class="proto" role="group" aria-label="Prototype"></div><dialog id="dlg"></dialog>
+<script>
+const $=(s,r=document)=>r.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),clone=structuredClone,sg=n=>(n<0?"−":"+")+Math.abs(n),cap=s=>s[0].toUpperCase()+s.slice(1);
+const list=a=>new Intl.ListFormat("en").format(a),mod=v=>Math.floor((v-10)/2),clampN=(n,a,b)=>Math.min(b,Math.max(a,n));
+const img=c=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">${["","translate(96) scale(-1 1)","translate(0 96) scale(1 -1)","translate(96 96) scale(-1)"].map(t=>`<g transform="${t}">${c}</g>`).join("")}</svg>`)}")`;
+const EDGE="M3 48V21L7 17Q7 7 17 7L21 3H48";document.documentElement.style.setProperty("--lines",img(`<path d="${EDGE}" fill="none" stroke="#000" stroke-width="3"/><path d="M8 48V25Q10 10 25 8H48M1 30V13L13 1H30" fill="none" stroke="#000" stroke-opacity=".5"/>`));document.documentElement.style.setProperty("--fill",img(`<path d="${EDGE}V49H3Z"/>`));
+
+// ---- rules
+const AB={str:"Strength",dex:"Dexterity",con:"Constitution",int:"Intelligence",wis:"Wisdom",cha:"Charisma"};
+const SK={Acrobatics:"dex","Animal Handling":"wis",Arcana:"int",Athletics:"str",Deception:"cha",History:"int",Insight:"wis",Intimidation:"cha",Investigation:"int",Medicine:"wis",Nature:"int",Perception:"wis",Performance:"cha",Persuasion:"cha",Religion:"int","Sleight of Hand":"dex",Stealth:"dex",Survival:"wis"};
+const SLOTS=[[2],[3],[4,2],[4,3],[4,3,2]];
+const sp=(name,level,cost,range,x={})=>({name,level,cost,range,...x}),con={conc:true};
+const BOOK=[sp("Fire Bolt",0,"action","120 ft",{dice:"1d10 fire"}),sp("Mage Hand",0,"action","30 ft"),sp("Magic Missile",1,"action","120 ft",{dice:"3d4+3 force"}),sp("Shield",1,"reaction","Self"),sp("Detect Magic",1,"action","Self",con),sp("Mage Armor",1,"action","Touch"),sp("Misty Step",2,"bonus","Self"),sp("Web",2,"action","60 ft",con),sp("Invisibility",2,"action","Touch",con),
+ sp("Fireball",3,"action","150 ft",{dice:"8d6 fire"}),sp("Counterspell",3,"reaction","60 ft"),sp("Fly",3,"action","Touch",con),sp("Haste",3,"action","30 ft",con),sp("Lightning Bolt",3,"action","Self",{dice:"8d6 lightning"})];
+const inBook=n=>BOOK.find(s=>s.name===n),pb=c=>2+Math.floor((c.level-1)/4),slots=c=>c.caster?SLOTS[c.level-1]:[],dc=c=>8+pb(c)+mod(c.abilities[c.castAbility]),atk=c=>dc(c)-8;
+const skill=(c,s)=>mod(c.abilities[SK[s]])+(c.skillProf.includes(s)?pb(c):0);
+
+const start=()=>({name:"Ilyra",species:"Elf",className:"Wizard (Evoker)",background:"Sage",level:4,abilities:{str:8,dex:14,con:14,int:18,wis:12,cha:10},saveProf:["int","wis"],skillProf:["Arcana","History","Investigation","Insight"],
+ ac:12,speed:30,hp:22,maxHp:26,caster:true,castAbility:"int",slotsUsed:[1,0,0],concentration:"",gold:120,
+ attacks:[{name:"Dagger",ab:"dex",dice:"1d4",type:"piercing"},{name:"Quarterstaff",ab:"str",dice:"1d6",type:"bludgeoning"}],
+ spells:["Fire Bolt","Mage Hand","Magic Missile","Shield","Detect Magic","Misty Step","Web"].map(n=>clone(inBook(n))),
+ items:[{name:"Spellbook",qty:1},{name:"Dagger",qty:2},{name:"Robe",qty:1},{name:"Potion of Healing",qty:1}],features:["Arcane Recovery","Ritual Adept","Scholar"].map(name=>({name})),
+ story:{trait:"I correct people before I've said hello.",ideal:"",bond:"",flaw:"",people:[{name:"Orsolo",role:"my old teacher",note:""}]}});
+
+// ---- tools. An op is one change to a sheet; a call is one tool call, with its ops.
+const at=(c,p)=>p.split(".").reduce((o,k)=>o?.[k],c),put=(c,p,v)=>{const k=p.split("."),l=k.pop();k.reduce((o,x)=>o[x],c)[l]=v};
+function apply(c,ops){for(const o of ops){
+ if(o.op==="set")put(c,o.path,clone(o.value));
+ if(o.op==="inc")put(c,o.path,clampN((at(c,o.path)??0)+o.by,o.min??0,o.max?at(c,o.max):9999));
+ if(o.op==="add"){const l=at(c,o.path),name=x=>x.name??x,had=l.find(x=>name(x)===name(o.value));if(had?.qty)had.qty+=o.value.qty;else if(!had)l.push(clone(o.value))}
+ if(o.op==="drop"){const l=at(c,o.path),i=l.findIndex(x=>x.name===o.name);if(i>=0&&(l[i].qty-=o.by)<=0)l.splice(i,1)}}
+ return c}
+const TOOLS={set_hit_points:"Hit points",spend_spell_slot:"Spell slot",take_rest:"Long rest",add_item:"Inventory",remove_item:"Inventory",set_gold:"Gold",add_spell:"Spell",set_level:"Level",add_feature:"Feature",set_ability:"Ability score",set_skill:"Skill",set_story:"Roleplay",add_person:"Person"};
+let uid=1;const call=(tool,sum,ops,note="")=>({id:uid++,tool,sum,note,ops,on:true});
+const preview=(c,calls)=>calls.filter(x=>x.on).reduce((c,x)=>apply(c,x.ops),clone(c));
+
+// ---- the scripted agent
+const DRAFTS={trait:["I narrate danger as if I were taking notes, because I am.","I trust a footnote over a friend's word.","I apologise to books I drop, never to people."],
+ ideal:["Knowledge. What is hidden from people is stolen from them.","Restraint. Anyone can burn a room; I want to be the one who didn't.","Proof. I'll believe in fate when someone shows me its working."],
+ bond:["Orsolo taught me everything, then vanished with my first spellbook. I want to know why.","My elven kin stopped writing when I chose the academy. I keep the last letter.","There is one sealed shelf in the library I left. I will read what's on it."],
+ flaw:["I'd rather be right than safe, and I have been both less often than I claim.","I can't leave a locked book locked.","I hide it when a spell frightens me, even from people who could help."]};
+const STORY=Object.keys(DRAFTS),NUM={a:1,an:1,the:1,some:1,my:1,one:1,two:2,three:3,four:4,five:5,six:6},LITTLE=["of","the","and","in","with"];
+const title=s=>s.split(" ").map((w,i)=>i&&LITTLE.includes(w)?w:cap(w)).join(" ");
+function itemName(s,n){s=s.trim();if(n>1)s=s.replace(/^(\w{3,}?)(?:es(?=\b)(?<=(?:ch|sh|x)es)|s)\b/,"$1").replace(/^(healing potion)s$/,"$1");return /^healing potions?$/.test(s)||/^potions? of healing$/.test(s)?"Potion of Healing":title(s)}
+const KNOWS=["Took 9 damage, cast Shield and Misty Step, then found 30 gold","I levelled up!","Bought 2 potions of healing for 50 gold each","Help me with my flaw","Met Bram, a smuggler who owes me money","What's my spell save DC?"];
+
+function levelUp(c,T){
+ if(c.level!==4||!c.className.startsWith("Wizard"))return T.say="This prototype's script only knows one level: Ilyra's, from 4 to 5. Reload to try it.";
+ T.reads.push("read the sheet","looked up Wizard, level 5");
+ T.say="Level 5, so you get 3rd-level spells. Two things are yours to choose.";
+ T.asks=[{q:"Hit points",n:1,opts:[["avg","Take the average","4 + 2 from Constitution: 6 more"],["roll","Roll the d6 now","plus 2 from Constitution"]]},
+  {q:"Two spells for your spellbook",n:2,opts:BOOK.filter(s=>s.level===3).map(s=>[s.name,s.name,[s.dice,s.cost,s.range,s.conc&&"concentration"].filter(Boolean).join(", ")])}];
+ T.next=([[how],names])=>{const die=how==="avg"?4:1+Math.floor(Math.random()*6),up=die+mod(c.abilities.con);
+  T.calls=[call("set_level","Wizard 4 → 5",[{op:"set",path:"level",value:5}],"Two 3rd-level slots. Proficiency, save DC and attack bonuses follow by themselves."),
+   call("set_hit_points",`Maximum ${c.maxHp} → ${c.maxHp+up}`,[{op:"inc",path:"maxHp",by:up},{op:"inc",path:"hp",by:up,max:"maxHp"}],how==="avg"?"Average of a d6, plus 2":`Rolled ${die}, plus 2`),
+   call("add_feature","Memorize Spell",[{op:"add",path:"features",value:{name:"Memorize Spell"}}],"Swap a prepared spell after a short rest"),
+   ...names.map(n=>call("add_spell",n,[{op:"add",path:"spells",value:inBook(n)}],"3rd level, from the free rules"))];
+  T.say2="Here's the whole level. You can prepare 9 spells now, up from 7."}}
+
+function think(text,c,T){
+ const t=text.toLowerCase().replace(/’/g,"'"),calls=T.calls,say=[],w=()=>preview(c,calls);let m;
+ if(/level(l?ed|l?ing)? ?up|level 5|new level/.test(t))return levelUp(c,T);
+ // Questions are answered from the sheet, and change nothing.
+ if(/^(what|how|which|can|do|does|is)\b|\?\s*$/.test(t)&&!/ideal|bond|flaw|trait/.test(t)){T.reads.push("read the sheet");
+  if(/\bdc\b|spell attack/.test(t))return T.say=c.caster?`Your spell save DC is ${dc(c)}: 8 + ${pb(c)} proficiency + ${mod(c.abilities[c.castAbility])} ${AB[c.castAbility]}. Your spell attack is ${sg(atk(c))}.`:`${c.name} doesn't cast spells.`;
+  if(/bonus action|reaction/.test(t)){const k=/reaction/.test(t)?"reaction":"bonus",l=c.spells.filter(s=>s.cost===k).map(s=>s.name);return T.say=l.length?`From your spells: ${list(l)}.`:"Nothing on your sheet uses one."}
+  const s=Object.keys(SK).find(s=>t.includes(s.toLowerCase()));if(s)return T.say=`${s} is ${sg(skill(c,s))}: ${sg(mod(c.abilities[SK[s]]))} ${AB[SK[s]]}${c.skillProf.includes(s)?`, and ${sg(pb(c))} because you're proficient`:""}.`;
+  if(/gold|money/.test(t))return T.say=`You have ${c.gold} gold.`;
+  if(/slots?/.test(t))return T.say=slots(c).map((n,i)=>`Level ${i+1}: ${n-(c.slotsUsed[i]??0)} of ${n} slots left`).join("\n")||"You have no spell slots."}
+ // Roleplay
+ if(m=text.match(/my (ideal|bond|flaw|trait) is (.+)/i)){const k=m[1].toLowerCase();calls.push(call("set_story",cap(k),[{op:"set",path:"story."+k,value:cap(m[2].trim())}],"In your words"));return T.say="In your words:"}
+ const want=STORY.filter(k=>t.includes(k)),all=/backstory|personality|roleplay|who (i am|they are)/.test(t);
+ if(want.length||all){const keys=want.length?want:STORY.filter(k=>!c.story[k]);if(!keys.length)return T.say="Your trait, ideal, bond and flaw are all filled in. Name one to get new ideas for it.";
+  T.reads.push("read the sheet and the people you know");T.say="Some ideas to start from. Pick one, and change the words on the sheet later.";
+  T.asks=keys.map(k=>({q:cap(k),n:1,opts:DRAFTS[k].map(d=>[d,d,""])}));
+  T.next=a=>{T.calls=keys.map((k,i)=>call("set_story",cap(k),[{op:"set",path:"story."+k,value:a[i][0]}],a[i][0]));T.say2="Ready to go under Roleplay."};return}
+ if(m=text.match(/\b[Mm]et\s+([A-Z][\w'’]+(?:\s[A-Z][\w'’]+)*)(?:,?\s+((?:an?|the)\s+[^.,]+))?/)){const [role,note]=(m[2]??"").split(/\s+who\s+/);calls.push(call("add_person",m[1],[{op:"add",path:"story.people",value:{name:m[1],role:role||"someone I met",note:note?cap(note)+".":""}}],[role,note].filter(Boolean).join(", who ")))}
+ // At the table
+ if(m=t.match(/(\d+)\s+(?:points? of\s+)?(?:\w+\s+)?damage/)){const n=+m[1],left=Math.max(0,c.hp-n);calls.push(call("set_hit_points",`${c.hp} → ${left}`,[{op:"inc",path:"hp",by:-n}],`${n} damage`));
+  if(c.concentration)say.push(`You're concentrating on ${c.concentration}: roll a Constitution save, DC ${clampN(Math.floor(n/2),10,30)}.`);if(!left)say.push("That takes you to 0, so you start making death saves.")}
+ if(m=t.match(/\b(?:heal(?:ed)?|regain(?:ed)?)\b\D{0,24}(\d+)/))calls.push(call("set_hit_points",`${w().hp} → ${Math.min(c.maxHp,w().hp+ +m[1])}`,[{op:"inc",path:"hp",by:+m[1],max:"maxHp"}],`${m[1]} healed`));
+ if(/long rest|slept/.test(t))calls.push(call("take_rest","Hit points and spell slots back",[{op:"set",path:"hp",value:c.maxHp},{op:"set",path:"slotsUsed",value:[0,0,0]},{op:"set",path:"concentration",value:""}]));
+ for(const s of BOOK){const n=s.name.toLowerCase();
+  if(new RegExp(`\\bcast\\b(?:(?!found|bought|took|learn)[^.])*\\b${n}\\b`).test(t)){
+   if(!c.spells.some(x=>x.name===s.name)){say.push(`${s.name} isn't on your sheet, so I left it out.`);continue}
+   const left=w(),i=slots(c).findIndex((k,i)=>i>=s.level-1&&k>(left.slotsUsed[i]??0));
+   if(s.level&&i<0){say.push(`You have no slot left for ${s.name}.`);continue}
+   const ops=s.level?[{op:"inc",path:"slotsUsed."+i,by:1}]:[];if(s.conc){ops.push({op:"set",path:"concentration",value:s.name});if(left.concentration&&left.concentration!==s.name)say.push(`${s.name} ends your concentration on ${left.concentration}.`)}
+   if(ops.length)calls.push(call("spend_spell_slot",s.name,ops,s.level?`A level ${i+1} slot`:"Concentration"));else say.push(`${s.name} is a cantrip, so it costs nothing.`)}
+  else if(new RegExp(`\\b(?:learn(?:ed|t)?|prepared?|cop(?:y|ied)|add)\\b[^.]*\\b${n}\\b`).test(t)){
+   if(c.spells.some(x=>x.name===s.name))say.push(`${s.name} is already on your sheet.`);else if(!c.caster||s.level>slots(c).length)say.push(`${s.name} is level ${s.level}, and you have no slots that high, so I left it out.`);
+   else calls.push(call("add_spell",s.name,[{op:"add",path:"spells",value:s}],s.level?`Level ${s.level}, from the free rules`:"Cantrip, from the free rules"))}}
+ // Things and money
+ const VERB="bought|buy|found|got|picked up|looted|gave (?:me|us)|add|sold|lost|dropped|drank|used";
+ for(const x of t.matchAll(new RegExp(`\\b(${VERB})\\s+(.+?)(?=[.;!]|\\b(?:then|took|cast|met|${VERB})\\b|$)`,"g"))){const away=/sold|lost|dropped|drank|used/.test(x[1]),paid=/bought|buy/.test(x[1]);
+  for(const part of x[2].split(/,|\band\b/)){const p=part.trim().match(/^(?:(\d+|a|an|the|some|my|one|two|three|four|five|six)\s+)?([a-z][a-z' +\d-]*?)(?:\s+(?:for|at)\s+(\d+)\s*(?:gp|gold)?\s*(each)?)?(?:\s+(?:from|in|to|on|off|by)\s.*)?$/);if(!p)continue;
+   const n=NUM[p[1]]??(+p[1]||1),g=p[2].match(/^(?:gp|gold)\b/),price=(+p[3]||0)*(p[4]?n:1),name=itemName(p[2],n);
+   if(g){calls.push(call("set_gold",`${w().gold} → ${Math.max(0,w().gold+(away?-n:n))}`,[{op:"inc",path:"gold",by:away?-n:n}]));continue}
+   if(BOOK.some(s=>s.name===name)||/^(proficien|damage)/.test(p[2]))continue;
+   const have=w().items.find(i=>i.name.toLowerCase()===name.toLowerCase());
+   if(away){if(!have){say.push(`I can't find “${name}” in your inventory.`);continue}if(have.qty<n){say.push(`You only have ${have.qty} × ${have.name}.`);continue}
+    calls.push(call("remove_item",`${n>1?n+" × ":""}${have.name}`,[{op:"drop",path:"items",name:have.name,by:n},...(price?[{op:"inc",path:"gold",by:price}]:[])],price?`Sold for ${price} gold`:""));if(x[1]==="drank"&&have.name==="Potion of Healing"&&!/heal(ed)?\D{0,24}\d|regain/.test(t))say.push("Roll 2d4 + 2 and tell me how much you healed.");continue}
+   if(paid&&price>w().gold){say.push(`${n>1?n+" × ":""}${name} costs ${price} gold and you have ${w().gold}, so I left it out.`);continue}
+   calls.push(call("add_item",`${n>1?n+" × ":""}${have?.name??name}`,[{op:"add",path:"items",value:{name:have?.name??name,qty:n}},...(paid&&price?[{op:"inc",path:"gold",by:-price}]:[])],paid&&price?`${price} gold spent`:""))}}
+ // Corrections
+ for(const k in AB)if(m=t.match(new RegExp(`\\b(?:${AB[k].toLowerCase()}|${k})\\b[^.\\d]*?\\b(to|is|by)\\s+(\\d+)`))){const v=m[1]==="by"?c.abilities[k]+ +m[2]:+m[2];if(v<1||v>20){say.push(`${AB[k]} ${v} is outside 1 to 20, so I left it alone.`);continue}calls.push(call("set_ability",`${AB[k]} ${c.abilities[k]} → ${v}`,[{op:"set",path:"abilities."+k,value:v}],"Skills, saves and attacks follow by themselves"))}
+ if(/proficien/.test(t))for(const s in SK)if(t.includes(s.toLowerCase())&&!c.skillProf.includes(s))calls.push(call("set_skill",`${s}, proficient`,[{op:"add",path:"skillProf",value:s}]));
+ if(calls.length)T.reads.push("read the sheet");
+ T.say=[calls.length?(calls.length>1?`${calls.length} changes to ${c.name}:`:"One change:"):"",...say].filter(Boolean).join("\n")||"This is a script standing in for a model, and it doesn't know that one. It does know sentences like these:";
+ if(!calls.length&&!say.length)T.hints=true}
+
+// ---- state
+const V=["A","B","C"],VN={A:"Side panel",B:"On the sheet",C:"Interview"};
+const qs=new URLSearchParams(location.search);let S={v:V.includes(qs.get("variant"))?qs.get("variant"):"A",ch:start(),turns:[],open:true,auto:false,draft:"",iv:null,hit:null};
+const last=()=>S.turns.at(-1);
+function send(text){text=text.trim();if(!text||last()?.state==="thinking")return;const p=last();if(p&&["ask","wait"].includes(p.state))p.state="skipped";
+ const T={text,reads:[],calls:[],say:"",state:"thinking"};S.turns.push(T);S.open=true;S.draft="";draw();
+ setTimeout(()=>{if(!S.turns.includes(T))return;think(text,S.ch,T);if(T.asks){T.state="ask";T.picks=T.asks.map(()=>[])}else settle(T);draw();focusInput()},550)}
+function settle(T){T.state=T.calls.length?"wait":"said";if(T.calls.length&&S.auto)commit(T)}
+function commit(T){if(!T.calls.some(x=>x.on))return void(T.state="skipped");T.before=clone(S.ch);S.hit=T.before;S.ch=preview(S.ch,T.calls);T.state="done"}
+
+// ---- the sheet. cell() draws a value, and what it will be while changes wait (B) or a flash once they're in.
+let NOW,NEXT;
+const cell=f=>{const a=f(NOW),b=f(NEXT);if(String(a)!==String(b))return `${String(a)?`<del>${esc(a)}</del>`:""}<ins>${esc(b)}</ins>`;return S.hit&&String(f(S.hit))!==String(a)?`<span class="hit">${esc(a)}</span>`:esc(a)};
+function rows(get,draw,empty){const a=get(NOW),b=get(NEXT),key=x=>x.name;const out=b.map(x=>{const old=a.find(y=>key(y)===key(x)),fresh=S.hit&&!get(S.hit).some(y=>key(y)===key(x));return `<li class="${old?fresh?"hit":"":"add"}">${draw(x)}</li>`}).concat(a.filter(x=>!b.some(y=>key(y)===key(x))).map(x=>`<li><del>${esc(x.name)}</del></li>`));return `<ul class="list">${out.join("")||`<li class="soft">${empty}</li>`}</ul>`}
+function sheet(next){NOW=S.ch;NEXT=next??S.ch;const box=(cls,h)=>`<div class="frame ${cls}">${h}</div>`,sec=(t,h)=>`<section><h2>${t}</h2>${h}</section>`;
+ const stat=(l,f)=>`<div><span class="soft small">${l}</span><b>${cell(f)}</b></div>`;
+ return `<div class="sheet" id="sheet" tabindex="0" aria-label="Character sheet"><div class="grid">
+ ${box("wide",`<div class="abs">${Object.keys(AB).map(k=>`<div><span class="small">${AB[k]}</span><b>${cell(c=>sg(mod(c.abilities[k])))}</b><span class="soft small">${cell(c=>c.abilities[k])}</span></div>`).join("")}</div>`)}
+ ${box("wide",`<div class="stats">${stat("Hit points",c=>`${c.hp} / ${c.maxHp}`)}${stat("Armor class",c=>c.ac)}${stat("Speed",c=>c.speed+" ft")}${stat("Proficiency",c=>sg(pb(c)))}${NOW.caster?stat("Spell save DC",dc)+stat("Spell attack",c=>sg(atk(c))):""}${stat("Gold",c=>c.gold)}${NOW.concentration||NEXT.concentration?stat("Concentrating",c=>c.concentration||"nothing"):""}</div>`)}
+ ${box("",sec("Skills",Object.keys(SK).map(s=>`<div class="kv"><span class="${NEXT.skillProf.includes(s)?"":"soft"}">${s}</span><b>${cell(c=>sg(skill(c,s)))}</b></div>`).join("")))}
+ ${box("",sec("Attacks",rows(c=>c.attacks,a=>`<b>${esc(a.name)}</b><span class="push">${cell(c=>sg(mod(c.abilities[a.ab])+pb(c)))} <span class="soft">${cell(c=>{const n=mod(c.abilities[a.ab]);return a.dice+(n?sg(n):"")})} ${a.type}</span></span>`,"No attacks yet."))
+  +(NOW.caster?sec("Spells",`${slots(NEXT).map((n,i)=>`<div class="kv small"><span>Level ${i+1} slots</span><span>${cell(c=>{const k=slots(c)[i]??0;return `${k-(c.slotsUsed[i]??0)} of ${k}`})}</span></div>`).join("")}${rows(c=>c.spells,s=>`<b>${esc(s.name)}</b><span class="push soft small">${[s.level?"level "+s.level:"cantrip",s.level?s.dice:s.dice&&cell(c=>c.level>4?s.dice.replace("1d","2d"):s.dice),s.cost].filter(Boolean).join(", ")}</span>`,"No spells yet.")}`):""))}
+ ${box("last",sec("Inventory",rows(c=>c.items,x=>`<b>${esc(x.name)}</b><span class="push">${cell(c=>{const q=c.items.find(i=>i.name===x.name)?.qty;return q?"× "+q:""})}</span>`,"Nothing yet."))
+  +sec("Features",rows(c=>c.features,x=>`<b>${esc(x.name)}</b>`,"None yet."))
+  +sec("Roleplay",`<ul class="list">${STORY.map(k=>`<li><span class="soft" style="width:42px;flex:none">${cap(k)}</span><span>${NOW.story[k]||NEXT.story[k]?cell(c=>c.story[k]):`<button class="txt" data-a="send" data-v="Help me with my ${k}">✦ Ask for ideas</button>`}</span></li>`).join("")}</ul>`)
+  +sec("People",rows(c=>c.story.people,p=>`<span><b>${esc(p.name)}</b> <span class="soft">${esc(p.role)}${p.note?". "+esc(p.note):""}</span></span>`,"Nobody yet.")))}
+ </div></div>`}
+
+// ---- shared pieces
+const b=(a,v,l,c="",x="")=>`<button type="button" class="btn ${c}" data-a="${a}" data-v="${esc(v)}" ${x}>${l}</button>`;
+const head=(x="")=>`<header><span class="token" aria-hidden="true">${esc(S.ch.name[0]??"?")}</span><div><h1>${esc(S.ch.name)}</h1><p class="soft small">${esc([`Level ${S.ch.level}`,S.ch.species,S.ch.className,S.ch.background].join(", "))}</p></div><span class="push"></span>${x}</header>`;
+const asks=T=>`${T.asks.map((q,i)=>`<fieldset style="border:0;padding:0;margin:0 0 12px;min-width:0"><legend style="padding:0;font-weight:600">${esc(q.q)}${q.n>1?` <span class="soft small">${T.picks[i].length} of ${q.n}</span>`:""}</legend>${q.opts.map(([v,l,d],j)=>`<button type="button" class="opt" style="padding:6px 12px;margin-top:6px" data-a="pick" data-v="${i}.${j}" aria-pressed="${T.picks[i].includes(v)}">${esc(l)}${d?`<span class="soft small" style="display:block">${esc(d)}</span>`:""}</button>`).join("")}</fieldset>`).join("")}<div class="row">${b("answer","","Continue","main",T.asks.every((q,i)=>T.picks[i].length===q.n)?"":"disabled")}${b("skip","","Never mind","ghost")}</div>`;
+const hints=()=>KNOWS.map(k=>`<button class="eg" data-a="send" data-v="${esc(k)}">${esc(k)}</button>`).join("");
+const N=T=>T.calls.filter(x=>x.on).length,applyLabel=T=>N(T)===0?"Apply":N(T)===1?"Apply 1 change":`Apply ${N(T)} changes`;
+
+// ---- A
+function card(T){if(!T.calls.length)return"";const w=T.state==="wait",L={wait:"Needs your OK",done:"Applied",skipped:"Skipped",undone:"Undone"}[T.state];
+ return `<div class="card ${w?"wait":""} ${/skip|undone/.test(T.state)?"off":""}"><div class="row small"><b>${w?"Changes":L}</b>${w?`<span class="push soft">${L}</span>`:""}${T.state==="done"&&T===lastDone()?`<button class="txt push" data-a="undo">Undo</button>`:""}</div>
+ ${T.calls.map(x=>{const h=`<span class="${x.on?"":"no"}"><span class="soft small">${TOOLS[x.tool]}</span><br><span>${esc(x.sum)}</span>${x.note&&x.note!==x.sum?`<span class="d">${esc(x.note)}</span>`:""}</span>`;return w?`<label class="chg"><input type="checkbox" data-a="toggle" data-v="${x.id}" ${x.on?"checked":""}>${h}</label>`:`<div class="chg" style="cursor:auto">${h}</div>`}).join("")}
+ ${w?`<div class="row" style="margin-top:8px">${b("apply","",applyLabel(T),"main",N(T)?"":"disabled")}${b("skip","","Skip","ghost")}</div>`:""}</div>`}
+const lastDone=()=>S.turns.findLast(t=>t.state==="done");
+function A(){const t=S.turns;return head(`<button class="btn" data-a="open" aria-expanded="${S.open}">✦ Ask <kbd>Ctrl K</kbd></button>`)+`<div class="body">${sheet()}${S.open?`<aside class="chat" aria-label="Assistant"><div class="top"><h2>Assistant</h2><span class="soft small">scripted, no model</span><span class="push"></span>${t.length?b("reset","","New chat","ghost"):""}${b("open","","Close","ghost")}</div>
+ <div class="log" id="log" aria-live="polite">${t.length?t.map(T=>`<div class="me">${esc(T.text)}</div><div class="stack">${T.state==="thinking"?`<p class="soft">Thinking…</p>`:`${T.reads.map(r=>`<p class="soft small">· ${r}</p>`).join("")}<p class="say">${esc(T.say)}</p>${T.hints?hints():""}${T.state==="ask"?asks(T):""}${T.say2?`<p class="say">${esc(T.say2)}</p>`:""}${card(T)}`}</div>`).join(""):`<div><p class="soft">Tell me what happened at the table, or what you want on the sheet. For example:</p>${hints()}</div>`}</div>
+ <form class="foot stack" data-form="send"><textarea id="in" rows="2" aria-label="Message" placeholder="Took 9 damage and cast Shield">${esc(S.draft)}</textarea><div class="row"><label class="check"><input type="checkbox" data-a="auto" ${S.auto?"checked":""}><span style="padding-top:2px">Apply without asking</span></label><button class="btn main push">Send</button></div></form></aside>`:""}</div>`}
+
+// ---- B
+function B(){const T=last(),w=T?.state==="wait";let out="";
+ if(T&&T.state!=="closed"){const shut=b("close","","Close","ghost push");
+  out=T.state==="thinking"?`<p class="soft">Thinking…</p>`:T.state==="ask"?`<p class="say" style="margin-bottom:10px">${esc(T.say)}</p><div style="max-height:44vh;overflow:auto;padding:2px">${asks(T)}</div>`
+  :w?`<p class="say">${esc(T.say2??T.say)}</p><div class="pills">${T.calls.map(x=>`<button class="pill" data-a="toggle" data-v="${x.id}" aria-pressed="${x.on}" title="${esc(x.note)}">${TOOLS[x.tool]}: ${esc(x.sum)}</button>`).join("")}</div><div class="row">${b("apply","",applyLabel(T),"main",N(T)?"":"disabled")}${b("skip","","Skip all","ghost")}<span class="soft small">They're marked on the sheet below. Press one here to leave it out.</span></div>`
+  :T.state==="done"?`<div class="row"><p>Applied: ${esc(list(T.calls.filter(x=>x.on).map(x=>x.sum)))}.</p>${b("undo","","Undo")}${shut}</div>`
+  :/skip|undone/.test(T.state)?`<div class="row"><p class="soft">${T.state==="undone"?"Undone.":"Nothing changed."}</p>${shut}</div>`
+  :`<div class="row"><p class="say" style="flex:1">${esc(T.say)}</p>${shut}</div>${T.hints?`<div class="row" style="margin-top:8px">${KNOWS.map(k=>b("send",k,esc(k))).join("")}</div>`:""}`}
+ return head(`<span class="soft small hide">scripted, no model</span>`)+`<div class="ask"><div class="in"><form data-form="send"><input id="in" aria-label="Ask, or say what happened" placeholder="Say what happened, or ask. Took 9 damage and cast Shield" value="${esc(S.draft)}"><kbd class="hide">Ctrl K</kbd><button class="btn main">Go</button></form><div aria-live="polite">${out?`<div class="out">${out}</div>`:""}</div>${T?"":`<div class="row small" style="padding-top:8px">${KNOWS.slice(0,4).map(k=>`<button class="txt" data-a="send" data-v="${esc(k)}">${esc(k)}</button>`).join('<span class="soft">·</span>')}</div>`}</div></div><div class="body">${sheet(w?preview(S.ch,T.calls):null)}</div>`}
+
+// ---- C
+const CL={Fighter:{a:[15,14,13,8,10,12],hd:10,n:2,saves:["str","con"],key:"str",sk:["Athletics","Perception","Acrobatics","Animal Handling","History","Insight","Intimidation","Persuasion","Survival"],ac:()=>16,kit:["Chain Mail","Greatsword","Flail","8 Javelin","Dungeoneer's Pack"],g:4,w:["Greatsword","str","2d6","slashing"],f:["Fighting Style","Second Wind","Weapon Mastery"],todo:["a Fighting Style","three weapons to master"],d:"Armor, steel, and staying on your feet"},
+ Rogue:{a:[12,15,13,14,10,8],hd:8,n:4,saves:["dex","int"],key:"dex",sk:["Stealth","Sleight of Hand","Perception","Investigation","Acrobatics","Athletics","Deception","Insight","Intimidation","Persuasion"],ac:a=>11+mod(a.dex),kit:["Leather Armor","2 Dagger","Shortsword","Shortbow","20 Arrow","Quiver","Thieves' Tools","Burglar's Pack"],g:8,w:["Shortsword","dex","1d6","piercing"],f:["Expertise","Sneak Attack","Thieves' Cant","Weapon Mastery"],todo:["two skills for Expertise","two weapons to master"],d:"Precise, quiet, and rarely where you were"},
+ Wizard:{a:[8,12,13,15,14,10],hd:6,n:2,saves:["int","wis"],key:"int",cast:"int",sk:["Investigation","Insight","Arcana","History","Medicine","Nature","Religion"],ac:a=>10+mod(a.dex),kit:["2 Dagger","Arcane Focus (Quarterstaff)","Robe","Spellbook","Scholar's Pack"],g:5,w:["Dagger","dex","1d4","piercing"],f:["Arcane Recovery","Ritual Adept","Spellcasting"],todo:["your cantrips and spells"],d:"The widest choice of spells, and little armor"},
+ Cleric:{a:[14,8,13,10,15,12],hd:8,n:2,saves:["wis","cha"],key:"wis",cast:"wis",sk:["Medicine","Insight","Persuasion","Religion","History"],ac:a=>15+Math.min(2,mod(a.dex)),kit:["Chain Shirt","Shield","Mace","Holy Symbol","Priest's Pack"],g:7,w:["Mace","str","1d6","bludgeoning"],f:["Divine Order","Spellcasting"],todo:["a Divine Order","your cantrips and spells"],d:"A god's power, to heal or to smite"}};
+const BG={Acolyte:{a:["int","wis","cha"],s:["Insight","Religion"],kit:["Calligrapher's Supplies","Book (prayers)","Holy Symbol","10 Parchment","Robe"],g:8,feat:"Magic Initiate (Cleric)",d:"You served in a temple"},Criminal:{a:["dex","con","int"],s:["Sleight of Hand","Stealth"],kit:["2 Dagger","Thieves' Tools","Crowbar","2 Pouch","Traveler's Clothes"],g:16,feat:"Alert",d:"You lived outside the law"},Sage:{a:["con","int","wis"],s:["Arcana","History"],kit:["Quarterstaff","Calligrapher's Supplies","Book (history)","8 Parchment","Robe"],g:8,feat:"Magic Initiate (Wizard)",d:"You studied, wherever there were books"},Soldier:{a:["str","dex","con"],s:["Athletics","Intimidation"],kit:["Spear","Shortbow","20 Arrow","Gaming Set","Healer's Kit","Quiver","Traveler's Clothes"],g:14,feat:"Savage Attacker",d:"You trained for war"}};
+const SPEC=["Dragonborn","Dwarf","Elf","Gnome","Goliath","Halfling","Human","Orc","Tiefling"];
+const HEAR={className:{Fighter:/fighter|warrior|knight|swords(wo)?man|mercenary/,Rogue:/rogue|thief|assassin|burglar|sneak/,Wizard:/wizard|mage|scholar of magic/,Cleric:/cleric|priest|healer/},background:{Soldier:/soldier|army|veteran|war\b/,Criminal:/criminal|smuggler|thief|gang|burglar/,Sage:/sage|scholar|librar|student/,Acolyte:/acolyte|temple|monastery|priest/}};
+const NAMES={Dwarf:["Brenna","Torvik","Hild"],Elf:["Saelith","Ivaran","Thessa"],Halfling:["Pim","Marlo","Wren"],Orc:["Grusha","Dorn","Yevka"]},NAMED=["Maren","Tobias","Ysolde"];
+const ORDER=["className","species","background","name","skills"],LBL={className:"Class",species:"Species",background:"Background",name:"Name",skills:"Skills"};
+const fresh=()=>({pitch:"",d:{},src:{},at:null,pick:[],started:false});
+const qOf=(k,I)=>({className:{q:"How do they get out of trouble?",why:"This picks the class.",o:Object.entries(CL).map(([n,c])=>[n,n,c.d])},species:{q:"What are they?",why:"This picks the species.",o:SPEC.map(s=>[s,s,""])},background:{q:"What did they do before adventuring?",why:"This picks the background, with two skills and a feat.",o:Object.entries(BG).map(([n,x])=>[n,n,x.d])},
+ name:{q:"What are they called?",why:"Pick one or type your own.",free:true,o:(NAMES[I.d.species]??NAMED).map(n=>[n,n,""])},skills:{q:`What are they good at? Choose ${CL[I.d.className]?.n}.`,why:`From the ${I.d.className}'s list, without the two their background gives.`,n:CL[I.d.className]?.n,o:skillsFor(I).map(s=>[s,s,AB[SK[s]]])}})[k];
+const skillsFor=I=>(CL[I.d.className]?.sk??[]).filter(s=>!BG[I.d.background]?.s.includes(s));
+const nextQ=I=>ORDER.find(k=>!I.d[k])??null;
+function setIv(I,k,v,src){I.d[k]=v;I.src[k]=src;if((k==="className"||k==="background")&&I.d.skills){const ok=skillsFor(I);if(!I.d.skills.every(s=>ok.includes(s))||I.d.skills.length!==CL[I.d.className].n){delete I.d.skills;delete I.src.skills}}I.pick=[];I.at=nextQ(I)}
+function choose(I,k){const c=I.d.className,o=qOf(k,I).o.map(x=>x[0]);setIv(I,k,k==="skills"?o.slice(0,CL[c].n):k==="background"?{Fighter:"Soldier",Rogue:"Criminal",Wizard:"Sage",Cleric:"Acolyte"}[c]:k==="species"?{Fighter:"Dwarf",Rogue:"Halfling",Wizard:"Elf",Cleric:"Human"}[c]??"Human":o[0],"agent")}
+function pitch(I,text){I.pitch=text;I.started=true;const t=text.toLowerCase();let m;const s=SPEC.find(s=>t.includes(s.toLowerCase())||s==="Dwarf"&&/dwarven/.test(t)||s==="Elf"&&/elven/.test(t));
+ if(s)setIv(I,"species",s,"you");for(const k in HEAR)for(const n in HEAR[k])if(!I.d[k]&&HEAR[k][n].test(t))setIv(I,k,n,"you");
+ if(m=text.match(/(?:named|called)\s+([A-Z][\w'’-]+(?:\s[A-Z][\w'’-]+)?)/))setIv(I,"name",m[1],"you");I.at=nextQ(I)}
+function build(I){const d=I.d,k=CL[d.className],g=BG[d.background];if(!k)return null;const a=Object.fromEntries(Object.keys(AB).map((x,i)=>[x,k.a[i]]));let up="";
+ if(g){const two=g.a.includes(k.key)?k.key:g.a.includes("con")?"con":g.a[0],one=g.a.find(x=>x!==two&&x==="con")??g.a.find(x=>x!==two);a[two]+=2;a[one]+=1;up=`${AB[two]} +2 and ${AB[one]} +1 from ${d.background}`}
+ const items=[];for(const s of [...k.kit,...(g?.kit??[])]){const m=s.match(/^(\d+) (.+)/),n=m?m[2]:s,q=m?+m[1]:1,h=items.find(x=>x.name===n);h?h.qty+=q:items.push({name:n,qty:q})}
+ const hp=k.hd+mod(a.con)+(d.species==="Dwarf"?1:0),todo=[...k.todo,...(d.species==="Elf"||d.species==="Human"?[`the ${d.species}'s extra skill`]:[])];
+ return {up,todo,ch:{...start(),name:d.name??"",species:d.species??"",className:d.className,background:d.background??"",level:1,abilities:a,saveProf:k.saves,skillProf:[...(g?.s??[]),...(d.skills??[])],ac:k.ac(a),speed:d.species==="Goliath"?35:30,hp,maxHp:hp,caster:!!k.cast,castAbility:k.cast??"int",slotsUsed:[0,0,0],gold:k.g+(g?.g??0),attacks:[{name:k.w[0],ab:k.w[1],dice:k.w[2],type:k.w[3]}],spells:[],items,features:[...k.f,...(g?[g.feat]:[])].map(name=>({name})),story:{trait:"",ideal:"",bond:"",flaw:"",people:[]}}}}
+const SRC={you:"Your choice",agent:"Agent's pick",rules:"From the rules"};
+function C(){const I=S.iv??=fresh(),q=I.at&&qOf(I.at,I),B=build(I),c=B?.ch;
+ const left=!I.started?`<form class="q stack" data-form="pitch"><h2 class="big">Who do you want to play?</h2><p class="soft">A sentence is enough. I'll take what I can from it and only ask about the rest.</p><textarea id="in" rows="4" aria-label="Your character">${esc(S.draft)}</textarea><div class="row"><button class="btn main">Start</button></div><div><p class="soft small" style="margin-top:20px">Or start from one of these</p>${["A grumpy dwarf who left the army and regrets it","A halfling thief called Pim","Someone who heals people, and isn't sure the gods are listening"].map(x=>`<button type="button" class="eg" data-a="pitch" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div></form>`
+ :q?`<div class="q stack"><p class="soft small">“${esc(I.pitch)}”</p><h2 class="big">${esc(q.q)}</h2><p class="soft">${esc(q.why)}</p><div>${q.o.map(([v,l,d])=>`<button class="opt" data-a="iv" data-v="${esc(v)}" ${q.n?`aria-pressed="${I.pick.includes(v)}"`:""}><b>${esc(l)}</b>${d?`<span class="soft small">${esc(d)}</span>`:""}</button>`).join("")}</div>${q.free?`<form class="row" style="flex-wrap:nowrap" data-form="name"><input id="in" aria-label="Name" maxlength="80" placeholder="Another name"><button class="btn">Use it</button></form>`:""}<div class="row">${q.n?b("ivok","",`Continue`,"main",I.pick.length===q.n?"":"disabled"):""}${b("ivpick","","You choose")}${b("ivall","","Choose everything left","ghost")}</div></div>`
+ :`<div class="q stack"><h2 class="big">${esc(I.d.name)} is nearly ready.</h2><p>Check the sheet on the right. Press a line to change it; what depends on it is worked out again.</p><p><b>Left for you, on the sheet:</b> ${esc(list(B.todo))}. I don't guess at these.</p><div class="row">${b("create","","Create character","main")}${b("ivreset","","Start over","ghost")}</div></div>`;
+ const f=(k,v,src)=>{const h=`<span class="soft small">${LBL[k]??k}</span><span class="v">${v||`<span class="soft">Not yet</span>`}</span><span class="src ${src??""}">${v?SRC[src]:""}</span>`;return LBL[k]&&(k!=="skills"||I.d.className)&&I.started?`<button class="fld" data-a="ivgo" data-v="${k}" aria-current="${I.at===k}">${h}</button>`:`<div class="fld">${h}</div>`};
+ return `<header><span class="token" aria-hidden="true">${esc(I.d.name?.[0]??"?")}</span><div><h1>${esc(I.d.name??"New character")}</h1><p class="soft small">Level 1</p></div><span class="push soft small hide">scripted, no model</span>${I.started?b("ivreset","","Start over","ghost"):""}</header><div class="iv"><div aria-live="polite">${left}</div><div class="draft"><h2 style="margin-bottom:8px">The sheet so far</h2>
+ ${["name","species","className","background"].map(k=>f(k,esc(I.d[k]??""),I.src[k])).join("")}${f("skills",esc(list([...(BG[I.d.background]?.s??[]),...(I.d.skills??[])])),I.src.skills??"rules")}
+ ${f("Abilities",c?Object.keys(AB).map(k=>`${AB[k].slice(0,3)} <b>${c.abilities[k]}</b>`).join(", ")+(B.up?`<br><span class="soft small">Standard array for a ${I.d.className}. ${B.up}</span>`:""):"","rules")}${f("Hit points",c&&String(c.maxHp),"rules")}${f("Armor class",c&&String(c.ac),"rules")}${f("Attack",c&&`${c.attacks[0].name}, ${sg(mod(c.abilities[c.attacks[0].ab])+2)} to hit`,"rules")}${f("Features",c&&esc(list(c.features.map(x=>x.name))),"rules")}${f("Inventory",c&&esc(list(c.items.map(x=>(x.qty>1?x.qty+" × ":"")+x.name)))+`, ${c.gold} gold`,"rules")}
+ </div></div>`}
+
+// ---- wiring
+function draw(){const top=$("#sheet")?.scrollTop,id=document.activeElement?.id,typing=$("#in");if(typing&&document.activeElement===typing&&S.draft)S.draft=typing.value;
+ $("#app").innerHTML={A,B,C}[S.v]();if(top)$("#sheet")&&($("#sheet").scrollTop=top);const l=$("#log");if(l)l.scrollTop=l.scrollHeight;if(id==="in")focusInput();S.hit=null;
+ $(".proto").innerHTML=`<button data-a="var" data-v="-1" aria-label="Previous variant">←</button><span>${S.v}: ${VN[S.v]}</span><button data-a="var" data-v="1" aria-label="Next variant">→</button><button data-a="data">Data</button>`}
+const focusInput=()=>{const i=$("#in");if(i){i.focus();i.setSelectionRange?.(i.value.length,i.value.length)}};
+const ACT={var:v=>{S.v=V[(V.indexOf(S.v)+ +v+3)%3];S.draft="";history.replaceState(null,"","?variant="+S.v)},
+ open:()=>{S.open=!S.open;if(S.open)setTimeout(focusInput)},send:v=>{send(v);return true},reset:()=>{S.turns=[]},auto:()=>{S.auto=!S.auto},
+ toggle:v=>{const x=last().calls.find(x=>x.id==v);x.on=!x.on},apply:()=>commit(last()),skip:()=>{last().state="skipped"},undo:()=>{const T=lastDone();if(T){S.hit=S.ch;S.ch=T.before;T.state="undone"}},close:()=>{last().state="closed"},
+ pick:v=>{const T=last(),[i,j]=v.split("."),q=T.asks[i],x=q.opts[j][0],p=T.picks[i];if(p.includes(x))p.splice(p.indexOf(x),1);else{if(p.length===q.n)p.shift();p.push(x)}},answer:()=>{const T=last();T.next(T.picks);settle(T)},
+ pitch:v=>pitch(S.iv,v),iv:v=>{const I=S.iv,q=qOf(I.at,I);if(!q.n)return setIv(I,I.at,v,"you");if(I.pick.includes(v))I.pick=I.pick.filter(x=>x!==v);else if(I.pick.length<q.n)I.pick.push(v)},ivok:()=>setIv(S.iv,"skills",S.iv.pick,"you"),
+ ivpick:()=>choose(S.iv,S.iv.at),ivall:()=>{while(S.iv.at)choose(S.iv,S.iv.at)},ivgo:v=>{S.iv.at=v;S.iv.pick=v==="skills"?[...(S.iv.d.skills??[])]:[]},ivreset:()=>{S.iv=fresh()},
+ create:()=>{S.ch=build(S.iv).ch;S.iv=null;S.turns=[];S.v="A";history.replaceState(null,"","?variant=A")},
+ data:()=>{$("#dlg").innerHTML=`<div class="row"><h2>Tool calls and the sheet</h2>${b("shut","","Close","push")}</div><pre>${esc(JSON.stringify({calls:S.turns.flatMap(T=>T.calls.map(x=>({tool:x.tool,state:x.on?T.state:"left out",ops:x.ops}))),sheet:S.ch,...(S.iv&&{interview:S.iv})},null,1))}</pre>`;$("#dlg").showModal();return true},shut:()=>{$("#dlg").close();return true}};
+const run=(a,v)=>{const key=document.activeElement?.dataset;const k=key?.a&&[key.a,key.v];if(ACT[a](v)!==true){draw();if(k)[...document.querySelectorAll(`[data-a="${k[0]}"]`)].find(e=>e.dataset.v===k[1])?.focus()}};
+addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&!t.matches("input"))run(t.dataset.a,t.dataset.v)});
+addEventListener("change",e=>{if(e.target.matches("input[data-a]"))run(e.target.dataset.a,e.target.dataset.v)});
+addEventListener("input",e=>{if(e.target.id==="in")S.draft=e.target.value});
+addEventListener("submit",e=>{e.preventDefault();const v=$("#in").value.trim(),f=e.target.dataset.form;if(!v)return;S.draft="";if(f==="send")return send(v);f==="pitch"?pitch(S.iv,v):setIv(S.iv,"name",v,"you");draw()});
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();if(S.v==="A"&&!S.open)run("open");else if(S.v==="A"&&document.activeElement?.id==="in")run("open");else focusInput();return}
+ if(e.target.id==="in"&&e.target.matches("textarea")&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
+ if(e.key==="Escape"&&!$("#dlg").open&&S.v==="A"&&S.open)return run("open");
+ if(e.target.matches("input,textarea")||$("#dlg").open)return;if(e.key==="ArrowLeft")run("var",-1);if(e.key==="ArrowRight")run("var",1)});
+draw();
+</script></body></html>

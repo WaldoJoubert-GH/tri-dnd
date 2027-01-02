@@ -1,6 +1,6 @@
 // Small pieces the sheet's panels share.
 
-import { For, Show, createResource, createSignal, type ParentProps } from "solid-js";
+import { For, Show, createResource, createSignal, useContext, type ParentProps } from "solid-js";
 import Pencil from "lucide-solid/icons/pencil";
 import Upload from "lucide-solid/icons/upload";
 import Minus from "lucide-solid/icons/minus";
@@ -15,11 +15,12 @@ import Dices from "lucide-solid/icons/dices";
 import { onColor } from "../../shared/ui/color";
 import { Button, Select } from "../../shared/ui/controls";
 import { Glyph, type Icon } from "../../shared/ui/icon";
-import { attempt } from "../../shared/ui/toast";
+import { attempt, toast } from "../../shared/ui/toast";
+import { rollPlain } from "../dice/pool";
 import { damageIcon } from "./icons";
 import { tokenUrl } from "./media";
-import { formatDice, parseDice, signed } from "./rules";
-import { type RollMenu, useSheet } from "./sheet";
+import { formatDice, parseDice, readPool, score, signed, splitDice } from "./rules";
+import { type RollMenu, SheetContext, useSheet } from "./sheet";
 import type { Attack, RollMode, Spell } from "./types";
 
 /** A character's token, or their initial on their colour. */
@@ -169,8 +170,28 @@ export function Pips(props: { max: number; left: number; label: string; onPick: 
   );
 }
 
+/** Rolls dice with no sheet open, and only says what they came to. */
+export function rollAside(dice: string) {
+  const pool = readPool(dice);
+  if (!pool) return;
+  const r = score(pool.groups, pool.bonus, rollPlain(pool.groups));
+  toast({ text: `${dice}: ${r.total}`, detail: r.detail });
+}
+
+/** Text with its dice to roll: across the sheet when there is one. `what` is what they're for. */
+export function DiceText(props: { text: string; what?: string }) {
+  const sheet = useContext(SheetContext);
+  const roll = (dice: string) => {
+    const pool = readPool(dice);
+    if (sheet && pool) void sheet.custom(props.what ? `${props.what}, ${dice}` : dice, pool.groups, pool.bonus);
+    else rollAside(dice);
+  };
+  const Die = (p: { dice: string }) => <button type="button" class="dice" title="Roll" onClick={() => roll(p.dice)}>{p.dice}</button>;
+  return <For each={splitDice(props.text)}>{(part, i) => (i() % 2 ? part.startsWith("(") ? <mark>(<Die dice={part.slice(1, -1)} />)</mark> : <Die dice={part} /> : part)}</For>;
+}
+
 /** One entry in a tab: its icon and name, a line about it, its controls and an edit button. */
-export function Row(props: ParentProps<{ name: string; icon: Icon; note?: string; /** Cuts a long note short. */ short?: boolean; onOpen?: () => void; onEdit: () => void }>) {
+export function Row(props: ParentProps<{ name: string; icon: Icon; note?: string; /** Cuts a long note short. */ short?: boolean; /** The note is rules text, with dice to roll. */ rules?: boolean; onOpen?: () => void; onEdit: () => void }>) {
   return (
     <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
       <Glyph icon={props.icon} />
@@ -178,7 +199,7 @@ export function Row(props: ParentProps<{ name: string; icon: Icon; note?: string
         <Show when={props.onOpen} fallback={<p class="font-medium">{props.name}</p>}>
           {(open) => <NameButton name={props.name} class="font-medium" onClick={() => open()()} />}
         </Show>
-        <Show when={props.note}><p class="text-xs whitespace-pre-line text-muted-foreground" classList={{ "line-clamp-3": props.short }}>{props.note}</p></Show>
+        <Show when={props.note}><p class="text-xs whitespace-pre-line text-muted-foreground" classList={{ "line-clamp-3": props.short }}><Show when={props.rules} fallback={props.note}><DiceText text={props.note!} what={props.name} /></Show></p></Show>
       </div>
       <div class="ml-auto flex items-center gap-1.5">
         {props.children}

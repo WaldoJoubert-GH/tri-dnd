@@ -56,8 +56,8 @@ export function DiceLayer() {
   return (
     <>
       <div ref={layer} popover="manual" class="pointer-events-none fixed inset-0 m-0 size-auto max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-foreground">
-        {/* Beside the panel that changes the dice. */}
-        <div role="status" data-keeps-dice class="absolute bottom-10 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" classList={{ "right-4": sheet.over()?.kind !== "dice", "right-4 lg:right-[26rem]": sheet.over()?.kind === "dice" }}>
+        {/* Beside the panel that changes the dice, or the assistant. */}
+        <div role="status" data-keeps-dice class="absolute right-4 bottom-10 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" classList={{ "lg:right-[26rem]": sheet.over()?.kind === "dice" || sheet.asking() }}>
           <For each={results()}>
             {(r, i) => {
               const color = () => (r.natural === 20 ? "text-emerald-700 dark:text-emerald-400" : r.natural === 1 ? "text-destructive" : "");

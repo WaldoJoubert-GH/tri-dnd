@@ -90,12 +90,12 @@ function spell(e: Element): Entries["spells"][number] {
   const yes = (name: string) => e.set(name) === "true";
   const time = e.set("time");
   const cost: Cost = /bonus action/i.test(time) ? "bonus" : /reaction/i.test(time) ? "reaction" : /^(1 |an )?action/i.test(time) ? "action" : "other";
-  const material = e.set("materialComponent");
+  const material = e.set("materialComponent"), school = e.set("school");
   const parts = [yes("hasVerbalComponent") && "V", yes("hasSomaticComponent") && "S", yes("hasMaterialComponent") && `M${material ? ` (${material})` : ""}`].filter(Boolean).join(", ");
   // "1 reaction, which you take when…" says more than that it's a reaction.
   const when = cost === "other" || time.includes(",") ? `Casting time: ${time}. ` : "";
   return {
-    name: e.name, level: Math.min(9, Math.max(0, Math.trunc(Number(e.set("level"))) || 0)), cost, range: ft(e.set("range")),
+    name: e.name, level: Math.min(9, Math.max(0, Math.trunc(Number(e.set("level"))) || 0)), ...(school && { school: school[0].toUpperCase() + school.slice(1) }), cost, range: ft(e.set("range")),
     concentration: yes("isConcentration"), attack: /spell attack/i.test(e.text), ...(NO_DICE.includes(e.name.replace("’", "'")) ? { dice: "", type: "", perLevel: "" } : guessDice(e.text)),
     text: `${when}${yes("isRitual") ? "Ritual. " : ""}Duration: ${e.set("duration")}. Components: ${parts || "none"}.\n\n${e.text}`,
     classes: e.supports.filter((s) => /^[A-Z][A-Za-z' ]+$/.test(s)),

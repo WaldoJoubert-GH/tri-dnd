@@ -104,7 +104,7 @@ export interface Choice {
 }
 
 /** Makes a change, then brings the numbers that were worked out from the rules along. Ones set by hand stay. */
-function following(c: Character, change: () => void) {
+export function following(c: Character, change: () => void) {
   const { className, subclass } = picksFrom(c, false);
   const armor = () => armorClass(c, className, subclass);
   const kept = c.ac !== armor();

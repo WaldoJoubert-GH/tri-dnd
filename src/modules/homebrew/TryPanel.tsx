@@ -11,7 +11,7 @@ import { complete } from "../characters/complete";
 import { takeFeat } from "../characters/feats";
 import { damageIcon } from "../characters/icons";
 import { weaponAttack } from "../characters/library";
-import { HOMEBREW, abilityMod, characterSlots, d20Dice, formatDice, initiative, modifier, parseDice, score, signed, spellAttack, spellDice } from "../characters/rules";
+import { DICE_IN_TEXT, HOMEBREW, abilityMod, characterSlots, d20Dice, formatDice, initiative, modifier, parseDice, readPool, score, signed, spellAttack, spellDice } from "../characters/rules";
 import { kezia } from "../characters/starters";
 import type { Character } from "../characters/types";
 import { rollPlain } from "../dice/pool";
@@ -25,7 +25,7 @@ const ON_SOMEONE = ["spell", "weapon", "feat"];
 
 interface Rolled { what: string; total: number; detail: string }
 /** Dice written in the text, with what they're for when that's the name of a trait or action. */
-const diceIn = (e: Entry) => [{ name: "", text: e.text }, ...e.rows].flatMap((r) => [...r.text.matchAll(/(?<![\w+])\d{0,2}d\d{1,3}(?:\s?[+−-]\s?\d+)?\b/gi)].map((m) => ({ name: r.name.replace(/ \(.*/, ""), dice: m[0].replace(/\s/g, "") })));
+const diceIn = (e: Entry) => [{ name: "", text: e.text }, ...e.rows].flatMap((r) => [...r.text.matchAll(DICE_IN_TEXT)].map((m) => ({ name: r.name.replace(/ \(.*/, ""), dice: m[0].replace(/\s/g, "") })));
 
 export function TryPanel(props: { entry: Entry; paper: Paper }) {
   const [people] = createResource(() => api.list(false).catch(() => []));
@@ -37,10 +37,9 @@ export function TryPanel(props: { entry: Entry; paper: Paper }) {
   const [rolled, setRolled] = createSignal<Rolled>();
 
   const roll = (what: string, dice: string, d20 = false) => {
-    const d = d20 ? { count: 1, sides: 20, bonus: Number(dice) } : parseDice(dice);
-    if (!d) return;
-    const groups = d20 ? [d20Dice("normal")] : d.count ? [{ count: d.count, sides: d.sides }] : [];
-    const r = score(groups, d.bonus, rollPlain(groups));
+    const pool = d20 ? { groups: [d20Dice("normal")], bonus: Number(dice) } : readPool(dice);
+    if (!pool) return;
+    const r = score(pool.groups, pool.bonus, rollPlain(pool.groups));
     setRolled({ what, total: r.total, detail: r.detail });
   };
   const Roll = (p: { what: string; dice: string; type?: string; main?: boolean }) => <Button size="sm" variant={p.main ? "default" : "outline"} onClick={() => roll(p.what, p.dice)}><Glyph icon={damageIcon(p.type ?? "", Dices)} class="" /> {p.type ? `${p.dice} ${p.what}` : `${p.what} ${p.dice}`}</Button>;

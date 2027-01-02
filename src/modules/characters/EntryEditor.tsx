@@ -8,12 +8,13 @@ import Save from "lucide-solid/icons/save";
 import X from "lucide-solid/icons/x";
 import { Button, FIELD, Field, Num, Select, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
+import { ByLevel } from "./ByLevel";
 import { FORMS, problem } from "./entries";
 import { dropFeat } from "./feats";
 import { LIST_ICON } from "./icons";
 import { useSheet } from "./sheet";
 import { newId } from "./starters";
-import type { EntryList } from "./types";
+import type { EntryList, LevelDice } from "./types";
 
 type Entry = { id: string } & Record<string, unknown>;
 
@@ -74,13 +75,14 @@ export function EntryEditor(props: { list: EntryList; id?: string; onClose: () =
                   <Switch fallback={<Text id={field} data-field={f.key} value={String(value[f.key])} onInput={(e) => setValue(f.key, e.currentTarget.value)} />}>
                     <Match when={f.kind === "area"}><textarea id={field} data-field={f.key} class={`${FIELD} h-auto! min-h-24 resize-y`} value={String(value[f.key])} onInput={(e) => setValue(f.key, e.currentTarget.value)} /></Match>
                     <Match when={f.kind === "number"}><Num id={field} min={f.min ?? 0} max={9999} value={Number(value[f.key])} onChange={(n) => setValue(f.key, n)} /></Match>
-                    <Match when={f.kind === "select"}><Select id={field} value={String(value[f.key])} options={f.options ?? []} onChange={(v) => setValue(f.key, f.key === "level" ? Number(v) : v)} /></Match>
+                    <Match when={f.kind === "select"}><Select id={field} free={f.free} live={f.free} value={String(value[f.key])} options={f.options ?? []} onChange={(v) => setValue(f.key, f.key === "level" ? Number(v) : v)} /></Match>
                   </Switch>
                 )}
               </Field>
             </Show>
           )}
         </For>
+        <Show when={list === "spells"}><div class="col-span-2"><ByLevel value={value.byLevel as LevelDice[]} dice={String(value.dice)} cantrip={Number(value.level) === 0} onChange={(all) => setValue("byLevel", all)} /></div></Show>
         <Show when={error()}><p class="col-span-2 text-destructive" role="alert"><CircleX class="mr-1.5 inline size-4" />{error()}</p></Show>
       </form>
     </Window>

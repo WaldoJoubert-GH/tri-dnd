@@ -1,10 +1,9 @@
-// Every saved character, and the way into their sheets.
+// The first screen: every saved character and homebrew book, and the way into them.
 
-import { For, Show, createResource, createSignal } from "solid-js";
+import { For, Match, Show, Switch, createResource, createSignal } from "solid-js";
 import BookOpen from "lucide-solid/icons/book-open";
 import Copy from "lucide-solid/icons/copy";
 import Download from "lucide-solid/icons/download";
-import Pencil from "lucide-solid/icons/pencil";
 import Plus from "lucide-solid/icons/plus";
 import Trash from "lucide-solid/icons/trash";
 import Undo2 from "lucide-solid/icons/undo-2";
@@ -23,6 +22,8 @@ import { setTheme, theme, type Theme } from "../../shared/theme";
 import { Button, Segments } from "../../shared/ui/controls";
 import { attempt, clearToast, message, toast } from "../../shared/ui/toast";
 import { Homebrew } from "../homebrew/HomebrewPage";
+import type { Draft } from "../homebrew/model";
+import { Workshop } from "../homebrew/Workshop";
 import * as api from "./api";
 import { Mark, about } from "./bits";
 import { CharacterEditor } from "./CharacterEditor";
@@ -34,15 +35,20 @@ import { SheetPage } from "./SheetPage";
 import { blank, kezia } from "./starters";
 import type { Character, CharacterRecord, CharacterSummary } from "./types";
 
-/** The list, the sheet picked from it, or the homebrew. */
+/** The list, or the sheet or homebrew book picked from it. */
 export function Characters() {
   const [record, setRecord] = createSignal<CharacterRecord | null>(null);
-  const [brewing, setBrewing] = createSignal(false);
-  // Keyed: each record gets a page of its own.
-  return <Show when={record()} keyed fallback={<Show when={brewing()} fallback={<List onOpen={setRecord} onBrew={() => setBrewing(true)} />}><Homebrew onLeave={() => setBrewing(false)} /></Show>}>{(r) => <SheetPage record={r} onRecord={setRecord} onLeave={() => setRecord(null)} />}</Show>;
+  const [draft, setDraft] = createSignal<Draft | null>(null);
+  // Keyed: each record and book gets a page of its own.
+  return (
+    <Switch fallback={<List onOpen={setRecord} onBook={setDraft} />}>
+      <Match when={record()} keyed>{(r) => <SheetPage record={r} onRecord={setRecord} onLeave={() => setRecord(null)} />}</Match>
+      <Match when={draft()} keyed>{(d) => <Workshop draft={d} onLeave={() => setDraft(null)} />}</Match>
+    </Switch>
+  );
 }
 
-function List(props: { onOpen: (r: CharacterRecord) => void; onBrew: () => void }) {
+function List(props: { onOpen: (r: CharacterRecord) => void; onBook: (d: Draft) => void }) {
   const [error, setError] = createSignal("");
   const [all, { refetch }] = createResource(async () => {
     try {
@@ -105,7 +111,6 @@ function List(props: { onOpen: (r: CharacterRecord) => void; onBrew: () => void 
         <h1 class="mr-auto flex items-center gap-2 text-2xl font-semibold tracking-tight"><Users class="size-6 text-primary" /> Characters</h1>
         <Segments label="Theme" value={theme()} onChange={(t) => setTheme(t as Theme)} options={[["light", "Light", undefined, Sun], ["dark", "Dark", undefined, Moon], ["system", "System", undefined, Monitor]]} />
         <Button variant="outline" onClick={() => setReading(true)}><BookOpen /> Rules</Button>
-        <Button variant="outline" onClick={props.onBrew}><Pencil /> Homebrew</Button>
         <Button variant="outline" onClick={() => file.click()}><Upload /> Import</Button>
         <Button variant="outline" disabled={!all()?.kept.length} onClick={() => exportAll(all()!.kept)}><Download /> Export all</Button>
         <Button onClick={() => setCreating(true)}><Plus /> New character</Button>
@@ -176,6 +181,7 @@ function List(props: { onOpen: (r: CharacterRecord) => void; onBrew: () => void 
           )}
         </Show>
       </Show>
+      <Homebrew onOpen={props.onBook} />
       <Show when={reading()}><RulesPanel onClose={() => setReading(false)} /></Show>
       <Show when={creating()}><CharacterEditor character={blank()} title="New character" onSave={add} onClose={() => setCreating(false)} /></Show>
     </div>

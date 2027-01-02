@@ -1,6 +1,7 @@
 // The open sheet: its character, saved to SQLite shortly after each change, and everything that can
 // be rolled or done on it. Every roll goes through here, and is logged.
 
+import { createAsking } from "../agent/asking";
 import { createContext, createEffect, createMemo, createSignal, on, onCleanup, useContext } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 import BedDouble from "lucide-solid/icons/bed-double";
@@ -198,6 +199,8 @@ export function createSheet(record: CharacterRecord) {
     text, dirty, status, error, flush,
     mode, setMode, rolls, over, setOver, critical, slots, slotsLeft, scene, setScene, page, setPage,
     results, rolling, rollMenu, setRollMenu, custom,
+    /** The assistant beside it. */
+    ...createAsking(),
     /** Clears the results and the dice. */
     dismiss() {
       setResults([]);

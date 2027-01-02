@@ -1,7 +1,6 @@
-// The player's own books, and the way into writing them.
+// The player's own books, under the characters on the first screen, and the way into writing them.
 
 import { For, Show, createSignal, onMount } from "solid-js";
-import ArrowLeft from "lucide-solid/icons/arrow-left";
 import BookOpen from "lucide-solid/icons/book-open";
 import Copy from "lucide-solid/icons/copy";
 import Download from "lucide-solid/icons/download";
@@ -18,14 +17,8 @@ import { newId } from "../characters/starters";
 import { CoverText, bookVars, countOf } from "./BookPages";
 import "./homebrew.css";
 import { COLORS, entriesOf, newDraft, readDraft, toBook, type Draft } from "./model";
-import { Workshop } from "./Workshop";
 
-export function Homebrew(props: { onLeave: () => void }) {
-  const [draft, setDraft] = createSignal<Draft | null>(null);
-  return <Show when={draft()} keyed fallback={<Shelf onOpen={setDraft} onLeave={props.onLeave} />}>{(d) => <Workshop draft={d} onLeave={() => setDraft(null)} />}</Show>;
-}
-
-function Shelf(props: { onOpen: (d: Draft) => void; onLeave: () => void }) {
+export function Homebrew(props: { onOpen: (d: Draft) => void }) {
   const [error, setError] = createSignal("");
   const [ready, setReady] = createSignal(false);
   /** One from a file that's here already. */
@@ -76,33 +69,41 @@ function Shelf(props: { onOpen: (d: Draft) => void; onLeave: () => void }) {
   });
 
   return (
-    <div class="grid w-full gap-6 px-6 py-6">
+    <section aria-label="Homebrew" class="grid gap-6 pt-4">
       <div class="flex flex-wrap items-center gap-2">
-        <Button size="icon" variant="ghost" title="Characters" aria-label="Back to characters" onClick={props.onLeave}><ArrowLeft /></Button>
-        <h1 class="mr-auto flex items-center gap-2 text-2xl font-semibold tracking-tight"><BookOpen class="size-6 text-primary" /> Homebrew</h1>
-        <Button variant="outline" disabled={!ready()} onClick={() => file.click()}><Upload /> Import</Button>
-        <Button disabled={!ready()} onClick={start}><Plus /> New book</Button>
+        <h2 class="mr-auto flex items-center gap-2 text-2xl font-semibold tracking-tight"><BookOpen class="size-6 text-primary" /> Homebrew</h2>
+        <Button variant="outline" disabled={!ready()} onClick={() => file.click()}><Upload /> Import book</Button>
+        <Button variant="outline" disabled={!ready()} onClick={start}><Plus /> New book</Button>
         <input ref={file} type="file" accept=".json,application/json" class="hidden" aria-label="Import a homebrew book" onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (f) void importFile(f); }} />
       </div>
-      <p class="max-w-prose text-muted-foreground">Books of your own, with house rules, spells, gear and creatures. Apart from creatures and plain writing, what you put in them is under Rules too, and can be added to your characters. Export one to share it with your table.</p>
       <Show when={!error()} fallback={<div role="alert" class="grid justify-items-start gap-3 text-destructive"><p>Your books couldn't be opened: {error()}</p><Button variant="outline" onClick={load}><RefreshCw /> Try again</Button></div>}>
         <Show when={ready()}>
-          <ul class="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-6">
-            <For each={own()}>
-              {(b) => (
-                <li class="max-w-64" style={bookVars(b.own!.color)}>
-                  <button type="button" class="book-cover" onClick={() => open(b)}><CoverText name={b.name} by={b.own!.by} /></button>
-                  <div class="mt-2 flex items-center">
-                    <span class="mr-auto text-muted-foreground">{countOf(entriesOf(b.own!).filter((e) => e.kind !== "text").length)}</span>
-                    <Button size="icon" variant="ghost" class="text-muted-foreground" title="Duplicate" aria-label={`Duplicate ${b.name}`} onClick={() => duplicate(b)}><Copy /></Button>
-                    <Button size="icon" variant="ghost" class="text-muted-foreground" title="Export" aria-label={`Export ${b.name}`} onClick={() => exportOne(b)}><Download /></Button>
-                    <Button size="icon" variant="ghost" class="text-muted-foreground" title="Delete" aria-label={`Delete ${b.name}`} onClick={() => remove(b)}><Trash /></Button>
-                  </div>
-                </li>
-              )}
-            </For>
-            <li class="max-w-64"><button type="button" class="grid aspect-3/4 w-full place-content-center justify-items-center gap-2 rounded-lg border-2 border-dashed text-muted-foreground hover:border-primary hover:text-foreground" onClick={start}><Plus class="size-6" /> Start a new book</button></li>
-          </ul>
+          <Show
+            when={own().length}
+            fallback={
+              <div class="grid justify-items-center gap-4 rounded-xl border border-dashed p-10 text-center">
+                <BookOpen class="size-8 text-muted-foreground" />
+                <p class="max-w-prose text-muted-foreground">No books yet. Write house rules, spells, gear and creatures of your own. Apart from creatures and plain writing, they're under Rules too, and can be added to your characters.</p>
+                <Button variant="outline" onClick={start}><Plus /> Start a book</Button>
+              </div>
+            }
+          >
+            <ul class="flex flex-wrap gap-6">
+              <For each={own()}>
+                {(b) => (
+                  <li class="w-44" style={bookVars(b.own!.color)}>
+                    <button type="button" class="book-cover small" onClick={() => open(b)}><CoverText name={b.name} by={b.own!.by} /></button>
+                    <div class="mt-1 flex items-center">
+                      <span class="mr-auto text-xs text-muted-foreground">{countOf(entriesOf(b.own!).filter((e) => e.kind !== "text").length)}</span>
+                      <Button size="icon" variant="ghost" class="text-muted-foreground" title="Duplicate" aria-label={`Duplicate ${b.name}`} onClick={() => duplicate(b)}><Copy /></Button>
+                      <Button size="icon" variant="ghost" class="text-muted-foreground" title="Export" aria-label={`Export ${b.name}`} onClick={() => exportOne(b)}><Download /></Button>
+                      <Button size="icon" variant="ghost" class="text-muted-foreground" title="Delete" aria-label={`Delete ${b.name}`} onClick={() => remove(b)}><Trash /></Button>
+                    </div>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
         </Show>
       </Show>
       <Show when={known()} keyed>
@@ -112,6 +113,6 @@ function Shelf(props: { onOpen: (d: Draft) => void; onLeave: () => void }) {
           </Window>
         )}
       </Show>
-    </div>
+    </section>
   );
 }

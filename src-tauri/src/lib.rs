@@ -1,5 +1,7 @@
+mod assistant;
 mod books;
 mod characters;
+mod chats;
 mod media;
 mod pdf;
 mod shared;
@@ -21,6 +23,7 @@ pub fn run() {
     builder
         .manage(characters::Db::default())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -47,6 +50,12 @@ pub fn run() {
             characters::version_keep,
             characters::version_restore,
             characters::version_delete,
+            assistant::assistant_key_load,
+            assistant::assistant_key_save,
+            assistant::assistant_key_clear,
+            chats::chat_load,
+            chats::chat_save,
+            chats::chat_clear,
             books::book_list,
             books::book_save,
             books::book_delete,

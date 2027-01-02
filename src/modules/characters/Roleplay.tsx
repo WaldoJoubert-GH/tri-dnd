@@ -14,6 +14,7 @@ import RefreshCw from "lucide-solid/icons/refresh-cw";
 import RotateCcw from "lucide-solid/icons/rotate-ccw";
 import Sparkles from "lucide-solid/icons/sparkles";
 import Users from "lucide-solid/icons/users";
+import WandSparkles from "lucide-solid/icons/wand-sparkles";
 import X from "lucide-solid/icons/x";
 import { Button } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
@@ -63,13 +64,13 @@ export function Roleplay() {
               <div class={CUE}>
                 <span class="py-0.5 text-muted-foreground">{label}</span>
                 <Inline label={label} placeholder={ask} value={c.story[key]} onInput={(v) => edit((c) => void (c.story[key] = v))} />
-                <Show when={c.story[key].trim()}><Button size="xs" variant="ghost" title="Take inspiration for it, if your DM agrees" aria-label={`Played ${label.toLowerCase()}`} onClick={() => played(label)}><Sparkles /> Played it</Button></Show>
+                <Show when={c.story[key].trim()} fallback={<Ideas about={`my ${label.toLowerCase()}`} />}><Button size="xs" variant="ghost" title="Take inspiration for it, if your DM agrees" aria-label={`Played ${label.toLowerCase()}`} onClick={() => played(label)}><Sparkles /> Played it</Button></Show>
               </div>
             )}
           </For>
           <Heading icon={Ear} title="How you sound and move" />
-          <div class={CUE}><span class="py-0.5 text-muted-foreground">Voice</span><Inline label="Voice" placeholder="Fast, slow, an accent, a word you overuse" value={c.story.voice} onInput={(v) => edit((c) => void (c.story.voice = v))} /></div>
-          <div class={CUE}><span class="py-0.5 text-muted-foreground">Habits</span><Inline label="Habits" placeholder="What your hands do, how you stand" value={c.story.habits} onInput={(v) => edit((c) => void (c.story.habits = v))} /></div>
+          <div class={CUE}><span class="py-0.5 text-muted-foreground">Voice</span><Inline label="Voice" placeholder="Fast, slow, an accent, a word you overuse" value={c.story.voice} onInput={(v) => edit((c) => void (c.story.voice = v))} /><Show when={!c.story.voice.trim()}><Ideas about="my voice" /></Show></div>
+          <div class={CUE}><span class="py-0.5 text-muted-foreground">Habits</span><Inline label="Habits" placeholder="What your hands do, how you stand" value={c.story.habits} onInput={(v) => edit((c) => void (c.story.habits = v))} /><Show when={!c.story.habits.trim()}><Ideas about="my habits" /></Show></div>
           <Heading icon={MessageCircle} title="Talk your way through" />
           <div class="flex flex-wrap gap-1.5 pt-2">
             <For each={TALK}>{(s) => <Button size="sm" variant="outline" aria-label={`Roll ${s} ${signed(skillBonus(c, s))}`} {...check(s, () => skillBonus(c, s))}><Glyph icon={SKILL_ICON[s]} /> {s} <b class="tabular-nums">{signed(skillBonus(c, s))}</b></Button>}</For>
@@ -81,7 +82,7 @@ export function Roleplay() {
         </div>
 
         <div>
-          <Heading icon={Footprints} title="Make an entrance"><Show when={c.story.intro.trim()}><Button size="xs" variant="ghost" onClick={() => setOver({ kind: "aloud", title: c.name, text: c.story.intro })}><Megaphone /> Read aloud</Button></Show></Heading>
+          <Heading icon={Footprints} title="Make an entrance"><Show when={c.story.intro.trim()} fallback={<Ideas about="how I look to a stranger" />}><Button size="xs" variant="ghost" onClick={() => setOver({ kind: "aloud", title: c.name, text: c.story.intro })}><Megaphone /> Read aloud</Button></Show></Heading>
           <div class="pt-2"><Inline label="How you look to a stranger" placeholder="What does a stranger see when you walk in?" value={c.story.intro} onInput={(v) => edit((c) => void (c.story.intro = v))} /></div>
           <Heading icon={Quote} title="Things you'd say"><Button size="xs" variant="ghost" onClick={addLine}><Plus /> Add line</Button></Heading>
           <Show when={!c.story.lines.length}><p class="py-2 text-muted-foreground">A greeting, a threat, a toast. Ready for when you need one.</p></Show>
@@ -105,6 +106,12 @@ export function Roleplay() {
       </div>
     </>
   );
+}
+
+/** Asks the assistant for something to write in an empty field. */
+function Ideas(props: { about: string }) {
+  const { ask } = useSheet();
+  return <Button size="xs" variant="ghost" class="text-muted-foreground" aria-label={`Ask for ideas for ${props.about}`} onClick={() => ask(`Give me a few ideas for ${props.about}.`)}><WandSparkles /> Ideas</Button>;
 }
 
 function Present(props: { person: Person }) {

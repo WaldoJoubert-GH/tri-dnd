@@ -2,6 +2,24 @@
 
 Each release's section becomes its GitHub Release notes, and tri-dnd shows this file in the About dialog. Add a `## <version>` section above the newest one before tagging.
 
+## Unreleased
+
+- An assistant beside the sheet: press Ctrl K or Ask, and say what happened or what you want filled in, such as "I took 9 damage and cast Shield" or "we reached level 5". It reads your sheet, looks things up in the rules and your books, and shows every change for you to agree to. Leave any out, undo them after, or let it apply them without asking.
+- Ask for ideas next to what's still empty under Roleplay: your flaw, voice, habits and the rest.
+- The assistant writes homebrew too. Press Ctrl K or Ask in a book and describe what you want, such as "a level 2 spell about salt water": it compares it with the official rules, then fills in the entry that's open or adds new ones, chapters and random tables. It can also check what you have.
+- Click a change on the assistant's card to see all its fields and details, and change them before you apply it.
+- Each character and homebrew book keeps its own chat with the assistant, also after you close tri-dnd. New chat clears it.
+- To use the assistant, add an API key from Anthropic, OpenAI, Google, OpenRouter or OpenCode, which charge you for what you use. The key is kept by your computer's credential store. What you write, and what the assistant reads on the sheet or in your books, goes to the provider you chose.
+- Your homebrew books are on the first screen, under your characters. Open, import, duplicate, export and delete them from there.
+- The fields of a homebrew entry, such as a spell's range or a weapon's properties, are combo boxes: pick from what the free rules and your other books use, or write your own.
+- Spells have a school of magic: in the free rules, in homebrew books and on the sheet, and to filter by in Rules. Import or download a book again to get its spells' schools.
+- Say which subclasses and feats give a homebrew spell, beside its classes: pick from the free rules and your books, or write your own. The spell is listed under them in Rules, and a character's own subclass spells are shown with their class's.
+- The boxes you write a homebrew book in show headings, bold, lists and tables as they look. Click the text to edit its Markdown.
+- In a homebrew book, a name in square brackets, such as [Fireball], is shown in the book's colour, in the text and in titles and details.
+- Dice in a homebrew book, such as 2d4 or 1d8+2d6, are in its colour too, with the brackets around them. Select them to roll.
+- Dice in the text of spells, attacks, features, feats and limited uses can be rolled from there as well, in 3D when a character's sheet is open.
+- Set a spell's damage by character level, in a homebrew book or on the sheet: add the levels you want, each with its dice. A homebrew spell says what it rolls at each, unless your description already does.
+
 ## 0.2.0 — 2027-01-01
 
 - Write homebrew books of your own, under Homebrew on the first screen: house rules, spells, weapons, items, feats, species, subclasses and creatures, in chapters with your own writing and tables to roll on. Start an entry from one in the rules, and try it out on one of your characters as you write.

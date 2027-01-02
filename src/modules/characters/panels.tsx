@@ -60,7 +60,7 @@ export function SheetBar() {
             <span class="flex min-w-0 items-center gap-2" aria-live="polite">
               <Glyph icon={r().icon} /><span class="truncate">{r().what}</span>
               <Show when={r().total !== null}><strong class="text-xl leading-none text-primary tabular-nums">{r().total}</strong></Show>
-              <span class="truncate text-xs text-muted-foreground max-lg:hidden">{r().detail}</span>
+              <span class="truncate text-xs text-muted-foreground @max-5xl:hidden">{r().detail}</span>
             </span>
           )}
         </Show>
@@ -152,7 +152,7 @@ const Plate = (props: { top: string; bottom: string; children: JSX.Element }) =>
 export function Quick(props: { class?: string }) {
   const { c, edit } = useSheet();
   return (
-    <div class={`grid grid-cols-[4.75rem_4.25rem_4rem_minmax(0,1fr)] gap-2 xl:gap-2.5 xl:grid-cols-[7rem_7rem_5.5rem_minmax(0,1fr)] ${props.class ?? ""}`}>
+    <div class={`grid grid-cols-[4.75rem_4.25rem_4rem_minmax(0,1fr)] gap-2 @7xl:gap-2.5 @7xl:grid-cols-[7rem_7rem_5.5rem_minmax(0,1fr)] ${props.class ?? ""}`}>
       <Plate top="Proficiency" bottom="Bonus">{signed(profBonus(c))}</Plate>
       <Plate top="Walking" bottom="Speed">{c.speed}<span class="text-sm font-normal text-muted-foreground"> ft</span></Plate>
       <button class="flex h-22 flex-col items-center gap-1" aria-pressed={c.inspiration} title={c.inspiration ? "Use inspiration" : "Gain inspiration"} onClick={() => edit((c) => void (c.inspiration = !c.inspiration))}>
@@ -183,7 +183,7 @@ function HitPoints() {
         <span class={`text-2xl leading-none font-semibold tabular-nums ${c.hp <= c.maxHp / 2 ? "text-destructive" : ""}`} data-hp>{c.hp}</span>
         <span class="text-2xl leading-none text-muted-foreground">/</span>
         <span class="text-2xl leading-none font-semibold tabular-nums">{c.maxHp}</span>
-        <Num id="temp-hp" value={c.temp} min={0} max={9999} onChange={(n) => edit((c) => void (c.temp = n))} class={`h-7! w-10! px-1! xl:w-14! py-0! text-center text-lg font-semibold ${c.temp ? "" : "text-muted-foreground"}`} />
+        <Num id="temp-hp" value={c.temp} min={0} max={9999} onChange={(n) => edit((c) => void (c.temp = n))} class={`h-7! w-10! px-1! @7xl:w-14! py-0! text-center text-lg font-semibold ${c.temp ? "" : "text-muted-foreground"}`} />
         <h2 class={`${LABEL} col-span-3`}>Hit points</h2>
       </div>
     </section>
@@ -290,7 +290,7 @@ export function Senses() {
 export function Training() {
   const { c, setOver } = useSheet();
   return (
-    <Block title="Proficiencies & training" icon={Hammer} class="flex-1 lg:min-h-36" onEdit={() => setOver({ kind: "character" })}>
+    <Block title="Proficiencies & training" icon={Hammer} class="flex-1 @5xl:min-h-36" onEdit={() => setOver({ kind: "character" })}>
       <dl class="divide-y">
         <For each={["armor", "weapons", "tools", "languages"] as const}>
           {(t) => (

@@ -29,6 +29,9 @@ export const count = (b: Entries & Pick<Book, "features">) => KINDS.reduce((n, k
 export const FREE = "srd";
 export const freeRules: Book = { key: FREE, name: "2024 free rules", edition: "2024", licence: "CC BY 4.0", spells: library.spells, weapons: library.weapons, gear: library.gear, feats: library.feats };
 
+/** An entry's text for the sheet, which says where it's from: an open licence asks for that. */
+export const credited = (text: string, b: Book) => (b.key === FREE ? text : `${text}\n\nFrom ${b.name}${b.licence && ` (${b.licence})`}.`.trim());
+
 // ---- kept books
 
 const [kept, setKept] = createSignal<Book[]>([]);

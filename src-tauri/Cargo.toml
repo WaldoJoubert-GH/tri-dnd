@@ -19,7 +19,11 @@ tauri = { version = "2", features = [] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The assistant's API key, in the system's own credential store (assistant.rs).
+keyring = { version = "3.6", default-features = false, features = ["windows-native", "apple-native"] }
 tauri-plugin-dialog = "2"
+# For the model providers, as most don't let web pages call them. Which addresses it may reach is in capabilities/default.json.
+tauri-plugin-http = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"

@@ -13,9 +13,9 @@ import Plus from "lucide-solid/icons/plus";
 import Shield from "lucide-solid/icons/shield";
 import { Button, Field, Num, Segments, Text, Window } from "../../shared/ui/controls";
 import { Glyph } from "../../shared/ui/icon";
-import { AttackControls, CastControls, useCheck } from "./bits";
+import { AttackControls, CastControls, DiceText, useCheck } from "./bits";
 import { ABILITY_ICON, CONDITION_ICON, LIST_ICON, SKILL_ICON, damageIcon } from "./icons";
-import { ABILITY_LABEL, CONDITIONS, SKILLS, abilityMod, profBonus, saveBonus, signed, skillBonus } from "./rules";
+import { ABILITY_LABEL, CONDITIONS, SKILLS, abilityMod, profBonus, saveBonus, signed, skillBonus, spellKind } from "./rules";
 import { useSheet, type Detail } from "./sheet";
 import type { Ability } from "./types";
 
@@ -80,7 +80,7 @@ export function DetailPanel(props: { detail: Detail; onClose: () => void }) {
     if (skill()) return SKILLS[skill()!].use;
     if (ability()) return "How this bonus adds up.";
     if (attack()) return `${attack()!.range}, ${attack()!.type}`;
-    if (spell()) return `${spell()!.level ? `Level ${spell()!.level}` : "Cantrip"}, ${spell()!.range}`;
+    if (spell()) return `${spellKind(spell()!.level, spell()!.school)}, ${spell()!.range}`;
     return props.detail.kind === "conditions" ? "Turn on what applies now." : "Resistances, immunities and vulnerabilities.";
   };
   const toggle = (name: string) => edit((c) => void (c.conditions = c.conditions.includes(name) ? c.conditions.filter((x) => x !== name) : [...c.conditions, name]));
@@ -112,7 +112,7 @@ export function DetailPanel(props: { detail: Detail; onClose: () => void }) {
         <Match when={attack()}>
           {(a) => (
             <div class="grid gap-4">
-              <p class="whitespace-pre-line">{a().text}</p>
+              <p class="whitespace-pre-line"><DiceText text={a().text} what={a().name} /></p>
               <div class="flex gap-2"><AttackControls attack={a()} /></div>
               <Button variant="outline" onClick={() => editEntry("attacks", a().id)}><Pencil /> Edit attack</Button>
             </div>
@@ -121,7 +121,7 @@ export function DetailPanel(props: { detail: Detail; onClose: () => void }) {
         <Match when={spell()}>
           {(s) => (
             <div class="grid gap-4">
-              <p class="whitespace-pre-line">{s().text}</p>
+              <p class="whitespace-pre-line"><DiceText text={s().text} what={s().name} /></p>
               <Show when={s().concentration}><p class="flex items-center gap-1.5 text-muted-foreground"><Focus class="size-4" /> Needs concentration.</p></Show>
               <div class="flex gap-2"><CastControls spell={s()} /></div>
               <Button variant="outline" onClick={() => editEntry("spells", s().id)}><Pencil /> Edit spell</Button>

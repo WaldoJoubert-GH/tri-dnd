@@ -6,6 +6,14 @@ export type DiceSettings = {
   size?: number;
 };
 
+/** Who answers in the assistant. The API key isn't here: the system keeps it (src-tauri/src/assistant.rs). */
+export type AssistantSettings = {
+  provider: string;
+  model: string;
+  /** Changes go on the sheet without asking first. */
+  auto?: boolean;
+};
+
 /** Everything saved in state.json. Add fields here, with their defaults in `defaults` and any
  *  change to what older versions saved in `migrate`. */
 export type Persisted = {
@@ -14,6 +22,8 @@ export type Persisted = {
   /** Light or dark; follows the system when unset. */
   theme?: "light" | "dark";
   dice?: DiceSettings;
+  /** Set while signed in. */
+  assistant?: AssistantSettings;
 };
 
 export const defaults = (): Persisted => ({});
@@ -33,5 +43,7 @@ export function migrate(raw: any): Persisted {
     ...(typeof raw.lastVersion === "string" ? { lastVersion: raw.lastVersion } : {}),
     ...(raw.theme === "light" || raw.theme === "dark" ? { theme: raw.theme } : {}),
     ...(raw.dice ? { dice: readDice(raw.dice) } : {}),
+    ...(raw.assistant?.provider && typeof raw.assistant.provider === "string" && typeof raw.assistant.model === "string"
+      ? { assistant: { provider: raw.assistant.provider, model: raw.assistant.model, ...(raw.assistant.auto === true ? { auto: true } : {}) } } : {}),
   };
 }

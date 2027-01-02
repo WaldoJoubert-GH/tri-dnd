@@ -1,6 +1,6 @@
 // A homebrew book being written: its entries, a form for the one that's picked, and a place to try it out.
 
-import { For, Match, Show, Switch, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Match, Show, Suspense, Switch, createMemo, createSignal, lazy, onCleanup, onMount } from "solid-js";
 import ArrowDown from "lucide-solid/icons/arrow-down";
 import ArrowLeft from "lucide-solid/icons/arrow-left";
 import ArrowUp from "lucide-solid/icons/arrow-up";
@@ -27,13 +27,18 @@ import WandSparkles from "lucide-solid/icons/wand-sparkles";
 import { Button, Confirm, Field, Select, Text, Window } from "../../shared/ui/controls";
 import { Glyph, type Icon } from "../../shared/ui/icon";
 import { toast } from "../../shared/ui/toast";
+import { createAsking, dockAssistant } from "../agent/asking";
 import type { Edition } from "../characters/books";
 import { BookPages, CoverText, bookVars, nameOf } from "./BookPages";
 import { createEditor, setOpenEditor, type Editor } from "./editor";
-import { EntryForm, Writing } from "./EntryForm";
+import { EntryForm } from "./EntryForm";
 import "./homebrew.css";
 import { ALL_KINDS, COLORS, KINDS, entriesOf, newChapter, newEntry, problems, titleOf, type Draft, type Entry, type Kind, type Paper } from "./model";
 import { TryPanel } from "./TryPanel";
+import { Writing } from "./Writing";
+
+/** Only loaded once it's asked for. */
+const BookAssistant = lazy(() => import("../agent/BookAssistant").then((m) => ({ default: m.BookAssistant })));
 
 const ICON: Record<Kind, Icon> = { text: FileText, rule: Scale, spell: WandSparkles, weapon: Swords, item: Package, feat: Medal, species: Users, subclass: Star, creature: PawPrint };
 const ROW = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground";
@@ -47,6 +52,7 @@ export function Workshop(props: { draft: Draft; onLeave: () => void }) {
   const [stuck, setStuck] = createSignal(false);
   const [kind, setKind] = createSignal<Kind | "">("");
   const [find, setFind] = createSignal("");
+  const asking = createAsking(), assistant = dockAssistant(asking);
   const wrong = createMemo(() => problems(book.own));
 
   onMount(() => setOpenEditor(editor));
@@ -69,9 +75,13 @@ export function Workshop(props: { draft: Draft; onLeave: () => void }) {
     setFind("");
     editor.pick({ entry: id });
   };
+  /** Shows what the assistant added, unless that would take the writer away from what they're reading or typing in. */
+  const added = (id: string) => void (!reading() && !document.activeElement?.closest(".work") && show(id));
 
   return (
-    <div class="flex h-full min-h-0 flex-col" style={bookVars(book.own.color)}>
+    <>
+    {/* Laid out by its own width, as the assistant takes some of the window's. */}
+    <div class="@container flex h-full min-h-0 flex-col" classList={{ "lg:mr-[25rem]": asking.asking() }} style={bookVars(book.own.color)}>
       <header class="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-card px-4 py-2">
         <Button size="icon" variant="ghost" title="Your books" aria-label="Back to your books" onClick={leave}><ArrowLeft /></Button>
         <h1 class="min-w-0 truncate text-base font-semibold">{nameOf(book.name)}</h1>
@@ -83,6 +93,7 @@ export function Workshop(props: { draft: Draft; onLeave: () => void }) {
           </Switch>
         </span>
         <Show when={wrong().length}><Button variant="ghost" onClick={() => setChecking(true)}><CircleAlert /> {wrong().length} to check</Button></Show>
+        <Button ref={assistant.setButton} variant="ghost" aria-pressed={asking.asking()} class="aria-pressed:bg-accent aria-pressed:text-accent-foreground" title="Ask the assistant (Ctrl K)" onClick={assistant.toggle}><WandSparkles /> Ask</Button>
         <Button variant={reading() ? "default" : "outline"} onClick={() => setReading((r) => !r)}><Show when={reading()} fallback={<><BookOpen /> Read</>}><Pencil /> Edit</Show></Button>
       </header>
 
@@ -99,7 +110,7 @@ export function Workshop(props: { draft: Draft; onLeave: () => void }) {
             <Match when={editor.entry()} keyed>
               {(e) => (
                 <div class="work">
-                  <div><EntryForm editor={editor} entry={e} actions={<Actions editor={editor} entry={e} />} /></div>
+                  <div><EntryForm editor={editor} entry={e} onAsk={() => asking.setAsking(true)} actions={<Actions editor={editor} entry={e} />} /></div>
                   <div><TryPanel entry={e} paper={book.own.paper} /></div>
                 </div>
               )}
@@ -123,6 +134,8 @@ export function Workshop(props: { draft: Draft; onLeave: () => void }) {
       </Show>
       <Show when={stuck()}><Confirm title="Leave without saving?" text={editor.error()} action="Leave" icon={LogOut} onConfirm={props.onLeave} onClose={() => setStuck(false)} /></Show>
     </div>
+    <Show when={assistant.asked()}><Suspense><BookAssistant editor={editor} asking={asking} onAdded={added} onClose={assistant.close} /></Suspense></Show>
+    </>
   );
 }
 

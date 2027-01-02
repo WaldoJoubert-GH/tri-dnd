@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: how should the homebrew books sit on the first screen, under the characters?
+     Three variants on ?variant=A|B|C around the app's real first screen, with a made-up backend. Nothing is saved.
+     Run: bun dev (or have `bun run tauri dev` open), then http://localhost:1440/prototype/sheet-books/first-screen.html -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Homebrew on the first screen, prototype</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // The sheet's calls to Rust go to fake-core.ts. Not by Tauri's own mocks: they replace a global that tri-code's browser,
+      // itself a Tauri window, has locked.
+      const api = await (await fetch("/src/modules/characters/api.ts", { headers: { accept: "*/*" } })).text();
+      const core = /"([^"]*@tauri-apps_api_core[^"]*)"/.exec(api)[1];
+      const map = document.createElement("script");
+      map.type = "importmap";
+      map.textContent = JSON.stringify({ imports: { [core]: new URL("./fake-core.ts", location.href).href } });
+      document.head.append(map);
+      await import("./first-screen.tsx");
+    </script>
+  </body>
+</html>

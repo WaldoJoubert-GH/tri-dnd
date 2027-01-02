@@ -18,11 +18,15 @@ export interface Attack {
   text: string;
 }
 
+export interface LevelDice { level: number; dice: string }
+
 export interface Spell {
   id: string;
   name: string;
   /** 0 is a cantrip. */
   level: number;
+  /** Of magic. Sheets and books from before it was kept don't have one. */
+  school?: string;
   cost: Cost;
   range: string;
   concentration: boolean;
@@ -33,6 +37,8 @@ export interface Spell {
   type: string;
   /** Added for every slot level above the spell's own. */
   perLevel: string;
+  /** Dice that take the place of `dice` from a character level on, in any order. */
+  byLevel?: LevelDice[];
   text: string;
 }
 

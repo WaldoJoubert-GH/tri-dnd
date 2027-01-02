@@ -71,7 +71,7 @@ export function spell(s: Raw): Library["spells"][number] {
   const parts = [s.verbal && "V", s.somatic && "S", s.material && `M${s.material_specified ? ` (${s.material_specified})` : ""}`].filter(Boolean).join(", ");
   const time = COST[s.casting_time] ? "" : `Casting time: ${s.casting_time.replace(/^(\d+)/, "$1 ")}. `;
   return {
-    name: s.name, level: s.level, cost: COST[s.casting_time] ?? "other", range: feet(s.range_text), concentration: s.concentration,
+    name: s.name, level: s.level, ...(s.school?.name && { school: s.school.name }), cost: COST[s.casting_time] ?? "other", range: feet(s.range_text), concentration: s.concentration,
     attack: /spell attack/i.test(s.desc), dice, type: dice ? type : "", perLevel: more,
     text: plain(`${time}${s.ritual ? "Ritual. " : ""}Duration: ${s.duration}. Components: ${parts}.\n\n${s.desc}${s.higher_level ? `\n\nAt higher levels: ${s.higher_level}` : ""}`),
     classes: s.classes.map((c: Raw) => c.name),

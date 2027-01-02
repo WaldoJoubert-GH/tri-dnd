@@ -22,7 +22,7 @@ import WandSparkles from "lucide-solid/icons/wand-sparkles";
 import ShieldHalf from "lucide-solid/icons/shield-half";
 import { Button, FIELD, Num, Text } from "../../shared/ui/controls";
 import { Glyph, type Icon } from "../../shared/ui/icon";
-import { AttackControls, CastControls, Heading, NameButton, Pips, Row } from "./bits";
+import { AttackControls, CastControls, DiceText, Heading, NameButton, Pips, Row } from "./bits";
 import { COSTS, FORMS } from "./entries";
 import { openSlots } from "./feats";
 import { COST_ICON, LIST_ICON, damageIcon } from "./icons";
@@ -111,7 +111,7 @@ function Actions() {
         </Rows>
         <div class="grid gap-3 pt-2 text-[0.8125rem]">
           <div><h3 class="font-bold">Actions in combat</h3><p class="mt-1 border-l-2 pl-3 text-muted-foreground">{IN_COMBAT}</p></div>
-          <For each={c.attacks.filter((a) => a.text)}>{(a) => <div><h3 class="font-bold">{a.name}</h3><p class="whitespace-pre-line">{a.text}</p></div>}</For>
+          <For each={c.attacks.filter((a) => a.text)}>{(a) => <div><h3 class="font-bold">{a.name}</h3><p class="whitespace-pre-line"><DiceText text={a.text} what={a.name} /></p></div>}</For>
         </div>
       </Show>
       <For each={COSTS}>
@@ -129,7 +129,7 @@ function Actions() {
         <ListHeading icon={LIST_ICON.resources} title="Limited use" list="resources" />
         <Rows of={c.resources} empty="Nothing with limited uses yet.">
           {(r) => (
-            <Row icon={LIST_ICON.resources} name={r.name} note={`${r.text}${r.text ? "\n" : ""}Back on a ${r.reset} rest`} onEdit={() => editEntry("resources", r.id)}>
+            <Row icon={LIST_ICON.resources} name={r.name} rules note={`${r.text}${r.text ? "\n" : ""}Back on a ${r.reset} rest`} onEdit={() => editEntry("resources", r.id)}>
               <Pips
                 max={r.max}
                 left={r.max - r.used}
@@ -229,11 +229,11 @@ function Features() {
           )}
         </For>
         <For each={c.features.filter((f) => f.feat)} fallback={<Show when={!openSlots(c).length}><Empty text="No feats yet." /></Show>}>
-          {(f) => <Row icon={Medal} name={f.name} note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}
+          {(f) => <Row icon={Medal} name={f.name} rules note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}
         </For>
       </ul>
       <ListHeading icon={LIST_ICON.features} title="Features and traits" list="features" />
-      <Rows of={c.features.filter((f) => !f.feat)} empty="No features yet.">{(f) => <Row icon={LIST_ICON.features} name={f.name} note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}</Rows>
+      <Rows of={c.features.filter((f) => !f.feat)} empty="No features yet.">{(f) => <Row icon={LIST_ICON.features} name={f.name} rules note={f.text} short={!open().includes(f.id)} onOpen={() => toggle(f.id)} onEdit={() => editEntry("features", f.id)} />}</Rows>
     </>
   );
 }
